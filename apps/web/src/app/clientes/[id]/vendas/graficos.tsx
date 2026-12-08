@@ -154,35 +154,39 @@ export function BarrasPorDia({
         })}
         {dias.map((d, i) => {
           const x = i * passo + (passo - larg) / 2;
-          const topoBarra = base - ((totais[i] ?? 0) / max) * (base - topo);
-          const rotuloX = Math.min(W - 40, Math.max(40, x + larg / 2));
+          // Balão com o total do dia e a parte de cada série (ML, Shopee).
+          const LARG = 132;
+          const ALT = 30 + series.length * 14;
+          const rotuloX = Math.min(W - LARG / 2, Math.max(LARG / 2, x + larg / 2));
+          const rotuloY = 2;
           return (
             <g key={`h${d}`} className="coluna">
               <rect x={i * passo} y={0} width={passo} height={base} className="coluna-area" />
               <g className="coluna-rotulo">
-                <rect
-                  x={rotuloX - 40}
-                  y={Math.max(0, topoBarra - 34)}
-                  width="80"
-                  height="28"
-                  rx="6"
-                />
-                <text
-                  x={rotuloX}
-                  y={Math.max(0, topoBarra - 34) + 12}
-                  textAnchor="middle"
-                  className="rotulo-dia"
-                >
-                  {diaMes(d)}
+                <rect x={rotuloX - LARG / 2} y={rotuloY} width={LARG} height={ALT} rx="6" />
+                <text x={rotuloX} y={rotuloY + 12} textAnchor="middle" className="rotulo-dia">
+                  {`${diaSemana(d)} ${diaMes(d)}`}
                 </text>
-                <text
-                  x={rotuloX}
-                  y={Math.max(0, topoBarra - 34) + 24}
-                  textAnchor="middle"
-                  className="rotulo-valor"
-                >
-                  {reaisCurto(totais[i] ?? 0)}
+                <text x={rotuloX} y={rotuloY + 25} textAnchor="middle" className="rotulo-valor">
+                  {`Total ${reaisCurto(totais[i] ?? 0)}`}
                 </text>
+                {series.map((sr, k) => (
+                  <g key={sr.nome}>
+                    <circle
+                      cx={rotuloX - LARG / 2 + 12}
+                      cy={rotuloY + 35 + k * 14}
+                      r="4"
+                      fill={sr.cor}
+                    />
+                    <text
+                      x={rotuloX - LARG / 2 + 21}
+                      y={rotuloY + 39 + k * 14}
+                      className="rotulo-serie"
+                    >
+                      {`${sr.nome} ${reaisCurto(sr.valores[i] ?? 0)}`}
+                    </text>
+                  </g>
+                ))}
               </g>
             </g>
           );
