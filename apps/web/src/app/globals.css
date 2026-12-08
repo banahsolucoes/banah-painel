@@ -791,3 +791,74 @@ select {
   height: 100%;
   border-radius: 999px;
 }
+
+/* Resumo do mês: total, previsão e mês passado */
+.resumo-mes {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--marca) 0%, var(--marca-clara) 100%);
+  color: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  .resumo-mes {
+    background: linear-gradient(120deg, #0a5a68 0%, #0e7c8f 100%);
+  }
+}
+@media (max-width: 800px) {
+  .resumo-mes {
+    grid-template-columns: 1fr;
+  }
+}
+.resumo-mes > div {
+  display: grid;
+  gap: 2px;
+}
+.resumo-mes > div + div {
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+  padding-left: 16px;
+}
+.resumo-rotulo {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.resumo-valor {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.resumo-detalhe {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* Cada seção com um fundo próprio */
+.painel.tom-sku {
+  background: #eef7f9;
+}
+.painel.tom-dia {
+  background: #fff8e6;
+}
+.painel.tom-modalidade {
+  background: #fdf0ec;
+}
+.painel.tom-ads-fundo {
+  background: #f3effa;
+}
+@media (prefers-color-scheme: dark) {
+  .painel.tom-sku {
+    background: #0d3640;
+  }
+  .painel.tom-dia {
+    background: #2a2712;
+  }
+  .painel.tom-modalidade {
+    background: #2e1d19;
+  }
+  .painel.tom-ads-fundo {
+    background: #221c33;
+  }
+}

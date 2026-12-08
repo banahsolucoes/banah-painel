@@ -120,6 +120,17 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
   const shopeeVazio = d.shopeeConectada ? "Coleta de vendas em breve" : "Shopee não conectada";
   const mesTexto = d.temMes ? `01 a ${dataBr(d.ontem).slice(0, 5)}` : "começa amanhã";
 
+  // Total do mês (ML + Shopee) até ontem e previsão linear para o mês inteiro.
+  const totalMes = d.mes.MELI.fatCentavos + d.mes.SHOPEE.fatCentavos;
+  const totalMesAnteriorTrecho = d.mesAnterior.MELI.fatCentavos + d.mesAnterior.SHOPEE.fatCentavos;
+  const totalMesPassado = d.mesPassado.MELI.fatCentavos + d.mesPassado.SHOPEE.fatCentavos;
+  const diasDecorridos = d.temMes ? Number(d.ontem.slice(8, 10)) : 0;
+  const [anoAtual, mesAtual] = d.hoje.split("-").map(Number) as [number, number];
+  const diasNoMes = new Date(Date.UTC(anoAtual, mesAtual, 0)).getUTCDate();
+  const previsao = diasDecorridos > 0 ? Math.round((totalMes / diasDecorridos) * diasNoMes) : null;
+  const varTrecho = variacao(totalMes, totalMesAnteriorTrecho);
+  const varPrevisao = previsao === null ? null : variacao(previsao, totalMesPassado);
+
   const top6 = d.topSkus.slice(0, 6);
   const outros = d.topSkus.slice(6).reduce((s, t) => s + t.unidades, 0);
   const unidadesMes = d.topSkus.reduce((s, t) => s + t.unidades, 0);
@@ -164,6 +175,36 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         </div>
       )}
 
+      <section className="resumo-mes">
+        <div>
+          <span className="resumo-rotulo">Total vendido no mês · ML + Shopee ({mesTexto})</span>
+          <span className="resumo-valor">{reaisInteiro(totalMes)}</span>
+          <span className="resumo-detalhe">
+            {varTrecho === null
+              ? "sem base no mês anterior"
+              : `${varTrecho >= 0 ? "▲" : "▼"} ${varTrecho > 0 ? "+" : ""}${varTrecho.toFixed(1)}% contra o mesmo trecho do mês anterior`}
+          </span>
+        </div>
+        <div>
+          <span className="resumo-rotulo">Previsão para o mês</span>
+          <span className="resumo-valor">{previsao === null ? "—" : reaisInteiro(previsao)}</span>
+          <span className="resumo-detalhe">
+            {previsao === null
+              ? "aparece a partir do dia 2"
+              : `ritmo de ${reaisInteiro(Math.round(totalMes / diasDecorridos))}/dia × ${diasNoMes} dias`}
+          </span>
+        </div>
+        <div>
+          <span className="resumo-rotulo">Mês passado (fechado)</span>
+          <span className="resumo-valor">{reaisInteiro(totalMesPassado)}</span>
+          <span className="resumo-detalhe">
+            {varPrevisao === null
+              ? "—"
+              : `previsão ${varPrevisao >= 0 ? "▲" : "▼"} ${varPrevisao > 0 ? "+" : ""}${varPrevisao.toFixed(1)}% contra o mês passado`}
+          </span>
+        </div>
+      </section>
+
       <section className="blocos">
         <Bloco
           titulo={`Mercado Livre · Mês (${mesTexto})`}
@@ -207,7 +248,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
       </section>
 
       <section className="grade-2">
-        <div className="painel">
+        <div className="painel tom-sku">
           <h2>6 SKUs mais vendidos no mês</h2>
           {fatias.length === 0 ? (
             <p className="suave">Nenhuma venda no mês ainda.</p>
@@ -215,7 +256,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
             <Rosca fatias={fatias} centro={String(unidadesMes)} rotuloCentro="unidades" />
           )}
         </div>
-        <div className="painel">
+        <div className="painel tom-dia">
           <h2>Vendas por dia · últimos 30 dias</h2>
           <BarrasPorDia
             dias={d.serie.map((s) => s.dia)}
@@ -227,7 +268,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         </div>
       </section>
 
-      <section className="painel" style={{ marginBottom: 14 }}>
+      <section className="painel tom-modalidade" style={{ marginBottom: 14 }}>
         <h2>Vendas por modalidade · mês ({mesTexto})</h2>
         <div className="modalidades">
           {MODALIDADES.map((m) => {
@@ -265,7 +306,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         )}
       </section>
 
-      <section className="painel">
+      <section className="painel tom-ads-fundo">
         <h2>Ads · Mercado Livre</h2>
         <div className="kpis">
           <Indicador

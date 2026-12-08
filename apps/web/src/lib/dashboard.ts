@@ -118,6 +118,15 @@ export async function carregarDashboard(clienteId: string) {
   const mesAnterior = await porCanal(falhas, "mes anterior", clienteId, ant.inicio, ant.dia);
   const dia = await porCanal(falhas, "hoje", clienteId, hoje, hoje);
   const diaAnterior = await porCanal(falhas, "ontem", clienteId, ontem, ontem, ontemMesmaHora);
+  // Mês passado fechado (dia 1 ao último dia), base da previsão.
+  const ultimoDiaMesPassado = somarDias(inicioMes, -1);
+  const mesPassado = await porCanal(
+    falhas,
+    "mes passado",
+    clienteId,
+    `${ultimoDiaMesPassado.slice(0, 8)}01`,
+    ultimoDiaMesPassado,
+  );
   const adsOntem = await ads(falhas, "ads ontem", clienteId, ontem, ontem);
   const adsMes = temMes
     ? await ads(falhas, "ads mes", clienteId, inicioMes, ontem)
@@ -235,6 +244,7 @@ export async function carregarDashboard(clienteId: string) {
     }),
     mes,
     mesAnterior,
+    mesPassado,
     dia,
     diaAnterior,
     adsOntem,
