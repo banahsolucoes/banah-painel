@@ -11,7 +11,7 @@ import { exigirAdmin, sessaoAtual } from "@/lib/sessao";
 export async function salvarImposto(form: FormData) {
   await exigirAdmin();
   const clienteId = String(form.get("clienteId") ?? "");
-  const destino = `/clientes/${clienteId}/vendas`;
+  const destino = `/clientes/${clienteId}/vendas/detalhe`;
   const cliente = await db().query.clientes.findFirst({ where: eq(clientes.id, clienteId) });
   if (!cliente) redirect("/");
 
