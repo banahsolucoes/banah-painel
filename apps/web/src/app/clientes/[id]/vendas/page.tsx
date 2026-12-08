@@ -182,7 +182,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
       )}
 
       <section className="resumo-mes">
-        <div>
+        <div className="resumo-total">
           <span className="resumo-rotulo">Total vendido no mês · ML + Shopee ({mesTexto})</span>
           <span className="resumo-valor">{reaisInteiro(totalMes)}</span>
           <span className="resumo-detalhe">
@@ -191,7 +191,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
               : `${varTrecho >= 0 ? "▲" : "▼"} ${varTrecho > 0 ? "+" : ""}${varTrecho.toFixed(1)}% contra o mesmo trecho do mês anterior`}
           </span>
         </div>
-        <div>
+        <div className="resumo-previsao">
           <span className="resumo-rotulo">Previsão para o mês</span>
           <span className="resumo-valor">{previsao === null ? "—" : reaisInteiro(previsao)}</span>
           <span className="resumo-detalhe">
@@ -200,7 +200,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
               : `ritmo de ${reaisInteiro(Math.round(totalMes / diasDecorridos))}/dia × ${diasNoMes} dias`}
           </span>
         </div>
-        <div>
+        <div className="resumo-passado">
           <span className="resumo-rotulo">Mês passado (fechado)</span>
           <span className="resumo-valor">{reaisInteiro(totalMesPassado)}</span>
           <span className="resumo-detalhe">
@@ -234,7 +234,8 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         />
         <Bloco
           titulo="Mercado Livre · Hoje"
-          cor="#0e7c8f"
+          cor={COR_ML}
+          textoEscuro
           valorCentavos={d.dia.MELI.fatCentavos}
           pedidos={d.dia.MELI.pedidos}
           antesCentavos={d.diaAnterior.MELI.fatCentavos}
@@ -242,7 +243,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         />
         <Bloco
           titulo="Shopee · Hoje"
-          cor="#0a5a68"
+          cor={COR_SHOPEE}
           valorCentavos={d.dia.SHOPEE.fatCentavos}
           pedidos={d.dia.SHOPEE.pedidos}
           antesCentavos={d.diaAnterior.SHOPEE.fatCentavos}
