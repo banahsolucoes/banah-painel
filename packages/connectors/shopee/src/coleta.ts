@@ -25,6 +25,7 @@ type PedidoShopee = {
   order_status: string;
   create_time: number;
   update_time?: number;
+  fulfillment_flag?: string;
   item_list?: ItemShopee[];
 };
 
@@ -110,7 +111,10 @@ export async function coletarPedidosShopee(
         token,
         shopId,
         "/api/v2/order/get_order_detail",
-        { order_sn_list: sns.slice(i, i + 50).join(","), response_optional_fields: "item_list" },
+        {
+          order_sn_list: sns.slice(i, i + 50).join(","),
+          response_optional_fields: "item_list,fulfillment_flag",
+        },
       );
       const lote = r.response?.order_list ?? [];
       if (lote.length === 0) continue;
@@ -127,6 +131,9 @@ export async function coletarPedidosShopee(
             canalCriadoEm: new Date(p.create_time * 1000),
             canalAtualizadoEm: p.update_time ? new Date(p.update_time * 1000) : null,
             diaVenda: diaLocal(new Date(p.create_time * 1000)),
+            logistica: (p.fulfillment_flag ?? "").includes("shopee")
+              ? "shopee_full"
+              : "shopee_normal",
           })),
         )
         .onConflictDoUpdate({
@@ -135,6 +142,7 @@ export async function coletarPedidosShopee(
             status: excluido("status"),
             totalCentavos: excluido("total_centavos"),
             canalAtualizadoEm: excluido("canal_atualizado_em"),
+            logistica: excluido("logistica"),
             atualizadoEm: sql`now()`,
           },
         });

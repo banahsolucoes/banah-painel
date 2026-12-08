@@ -244,6 +244,11 @@ export const pedidos = pgTable(
     tarifasCentavos: integer("tarifas_centavos"),
     /** Frete pago pelo vendedor. null = ainda não consultado. */
     freteVendedorCentavos: integer("frete_vendedor_centavos"),
+    /**
+     * Modalidade de envio do pedido. ML: logistic_type do envio (fulfillment, xd_drop_off,
+     * self_service...) ou "sem_envio". Shopee: shopee_full ou shopee_normal. null = a classificar.
+     */
+    logistica: text("logistica"),
     atualizadoEm: atualizadoEm(),
   },
   (t) => [

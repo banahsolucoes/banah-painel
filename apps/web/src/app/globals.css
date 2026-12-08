@@ -746,3 +746,48 @@ select {
   font-weight: 700;
   fill: var(--fundo);
 }
+
+/* Vendas por modalidade de envio */
+.modalidades {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+@media (max-width: 1000px) {
+  .modalidades {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.modalidade {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--marca-suave);
+  border-top: 4px solid;
+}
+.modalidade-nome {
+  font-size: 13px;
+  font-weight: 600;
+}
+.modalidade-valor {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.modalidade-pedidos,
+.modalidade-pct {
+  font-size: 12px;
+  color: var(--suave);
+}
+.modalidade-barra {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--borda);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.modalidade-barra div {
+  height: 100%;
+  border-radius: 999px;
+}

@@ -124,6 +124,24 @@ export async function carregarDashboard(clienteId: string) {
     : await ads(falhas, "ads mes", clienteId, hoje, ontem);
   const adsMesAnterior = await ads(falhas, "ads mes anterior", clienteId, ant.inicio, ant.dia);
 
+  // Vendas do mês por modalidade de envio (mesmo período dos blocos do mês).
+  const deMes = temMes ? inicioMes : hoje;
+  const modalidades = (
+    await consulta<{ canal: Canal; logistica: string | null; pedidos: number; fat: string }>(
+      falhas,
+      "modalidades",
+      sql`
+      select c.canal::text as canal, p.logistica, count(*)::int as pedidos,
+        coalesce(sum(p.total_centavos), 0)::bigint as fat
+      from pedidos p join contas_canal c on c.id = p.conta_id
+      where p.cliente_id = ${clienteId} and p.dia_venda between ${deMes} and ${ontem}
+        and p.status not in ${STATUS_FORA}
+      group by 1, 2
+    `,
+      [],
+    )
+  ).map((m) => ({ ...m, fat: Number(m.fat) }));
+
   // Vendas por dia, por canal, últimos 30 dias.
   const serieBruta = await consulta<{ dia: string; canal: Canal; fat: string }>(
     falhas,
@@ -230,6 +248,7 @@ export async function carregarDashboard(clienteId: string) {
     })),
     topSkus: topSkus.map((t) => ({ ...t, fat: Number(t.fat) })),
     shopeeConectada,
+    modalidades,
     falhas,
   };
 }

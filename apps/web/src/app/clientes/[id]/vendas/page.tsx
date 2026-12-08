@@ -3,7 +3,7 @@ import { Navegacao } from "@/app/clientes/[id]/navegacao";
 import { carregarDashboard } from "@/lib/dashboard";
 import { sessaoAtual } from "@/lib/sessao";
 import { curto } from "@/lib/texto";
-import { AdsPorDia, BarrasPorDia, Rosca } from "./graficos";
+import { BarrasPorDia, Rosca } from "./graficos";
 import { MensagemDoDia } from "./mensagem-do-dia";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,15 @@ export const maxDuration = 120;
 
 const COR_ML = "#f2c230";
 const COR_SHOPEE = "#ee4d2d";
+
+/** Modalidades mostradas na seção "Vendas por modalidade". */
+const MODALIDADES = [
+  { nome: "ML Full", canal: "MELI", logisticas: ["fulfillment"], cor: "#f2c230" },
+  { nome: "ML Agência", canal: "MELI", logisticas: ["xd_drop_off"], cor: "#d9ac22" },
+  { nome: "ML Flex", canal: "MELI", logisticas: ["self_service"], cor: "#45b8c4" },
+  { nome: "Shopee Full", canal: "SHOPEE", logisticas: ["shopee_full"], cor: "#ee4d2d" },
+  { nome: "Shopee Envio próprio", canal: "SHOPEE", logisticas: ["shopee_normal"], cor: "#f58b6f" },
+] as const;
 
 const reais = (c: number | null) =>
   c === null ? "—" : (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -123,6 +132,17 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
     ...(outros > 0 ? [{ rotulo: "Outros SKUs", valor: outros, detalhe: `${outros} un.` }] : []),
   ];
 
+  const totalMod = d.modalidades.reduce((t, x) => t + x.fat, 0);
+  const conhecidas = new Set(
+    MODALIDADES.flatMap((m) => m.logisticas.map((l) => `${m.canal}|${l}`)),
+  );
+  const semModalidade = d.modalidades
+    .filter((x) => x.logistica === null)
+    .reduce((t, x) => t + x.pedidos, 0);
+  const outrasModalidades = d.modalidades
+    .filter((x) => x.logistica !== null && !conhecidas.has(`${x.canal}|${x.logistica}`))
+    .reduce((t, x) => t + x.pedidos, 0);
+
   return (
     <main className="painel-visual">
       <Navegacao clienteId={id} nome={d.nomeCliente} atual="vendas" />
@@ -207,6 +227,44 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         </div>
       </section>
 
+      <section className="painel" style={{ marginBottom: 14 }}>
+        <h2>Vendas por modalidade · mês ({mesTexto})</h2>
+        <div className="modalidades">
+          {MODALIDADES.map((m) => {
+            const linhas = d.modalidades.filter(
+              (x) =>
+                x.canal === m.canal &&
+                (m.logisticas as readonly string[]).includes(x.logistica ?? ""),
+            );
+            const pedidos = linhas.reduce((t, x) => t + x.pedidos, 0);
+            const fat = linhas.reduce((t, x) => t + x.fat, 0);
+            const parte = totalMod > 0 ? (fat / totalMod) * 100 : 0;
+            return (
+              <div key={m.nome} className="modalidade" style={{ borderTopColor: m.cor }}>
+                <span className="modalidade-nome">
+                  <span className="bolinha" style={{ background: m.cor }} /> {m.nome}
+                </span>
+                <span className="modalidade-valor">{reaisInteiro(fat)}</span>
+                <span className="modalidade-pedidos">
+                  {pedidos} {pedidos === 1 ? "pedido" : "pedidos"}
+                </span>
+                <div className="modalidade-barra">
+                  <div style={{ width: `${parte}%`, background: m.cor }} />
+                </div>
+                <span className="modalidade-pct">{pct(parte)} do faturamento</span>
+              </div>
+            );
+          })}
+        </div>
+        {(semModalidade > 0 || outrasModalidades > 0) && (
+          <p className="suave pequeno">
+            {semModalidade > 0 && `${semModalidade} pedido(s) ainda sendo classificados. `}
+            {outrasModalidades > 0 &&
+              `${outrasModalidades} pedido(s) em outras modalidades (Coleta, Correios, sem envio) entram no total.`}
+          </p>
+        )}
+      </section>
+
       <section className="painel">
         <h2>Ads · Mercado Livre</h2>
         <div className="kpis">
@@ -238,7 +296,6 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
             detalhe={`ontem ${pct(d.adsOntem.acosPct)} · mês anterior ${pct(d.adsMesAnterior.acosPct)}`}
           />
         </div>
-        <AdsPorDia dados={d.adsSerie} />
         <p className="suave pequeno">
           O Mercado Livre consolida os Ads por volta das 10h do dia seguinte: por isso os
           indicadores usam ontem e o mês até ontem.
