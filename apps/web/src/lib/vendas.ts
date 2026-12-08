@@ -46,7 +46,10 @@ async function base(clienteId: string, de: string, ate: string, impostoPct: numb
       count(*)::int as pedidos,
       coalesce(sum(total_centavos), 0)::bigint as faturamento,
       coalesce(sum(tarifas_centavos), 0)::bigint as tarifas,
-      count(*) filter (where tarifas_centavos is null)::int as sem_tarifa,
+      count(*) filter (
+        where tarifas_centavos is null
+          and conta_id in (select id from contas_canal where canal = 'MELI')
+      )::int as sem_tarifa,
       count(*) filter (where frete_vendedor_centavos is null and shipping_id is not null)::int as sem_frete
     from pedidos
     where cliente_id = ${clienteId} and dia_venda between ${de} and ${ate}
