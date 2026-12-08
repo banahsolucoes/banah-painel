@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 // O botão da mensagem do dia consulta envio por envio no ML.
 export const maxDuration = 120;
 
+/** "R$ 1.688" → "R$1.688" (o Intl põe um espaço fixo depois do R$). */
+const semEspacoReal = (t: string) => t.replace(/R\$\s/u, "R$");
+
 const COR_ML = "#f2c230";
 const COR_SHOPEE = "#ee4d2d";
 
@@ -23,13 +26,17 @@ const MODALIDADES = [
 ] as const;
 
 const reais = (c: number | null) =>
-  c === null ? "—" : (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  c === null
+    ? "—"
+    : semEspacoReal((c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const reaisInteiro = (c: number) =>
-  (c / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  });
+  semEspacoReal(
+    (c / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+      maximumFractionDigits: 0,
+    }),
+  );
 const pct = (v: number | null) =>
   v === null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 const dataBr = (d: string) => d.split("-").reverse().join("/");

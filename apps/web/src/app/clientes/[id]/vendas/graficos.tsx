@@ -10,15 +10,19 @@ export const CORES_PIZZA = [
   "#9fc3c9",
 ];
 
+/** "R$ 1.688" → "R$1.688" (o Intl põe um espaço fixo depois do R$). */
+const semEspacoReal = (t: string) => t.replace(/R\$\s/u, "R$");
+
 const reaisCurto = (centavos: number) => {
   const r = centavos / 100;
-  if (r >= 1000)
-    return `R$ ${(r / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
-  return r.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  });
+  if (r >= 1000) return `R$${(r / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  return semEspacoReal(
+    r.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+      maximumFractionDigits: 0,
+    }),
+  );
 };
 const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
