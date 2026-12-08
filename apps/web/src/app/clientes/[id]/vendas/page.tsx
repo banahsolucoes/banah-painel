@@ -77,6 +77,12 @@ function Bloco({
           <div className="bloco-valor">{reaisInteiro(valorCentavos)}</div>
           <div className="bloco-pedidos">
             {pedidos} {pedidos === 1 ? "pedido" : "pedidos"}
+            {pedidos > 0 && (
+              <>
+                {" · "}
+                <strong>TM {reaisInteiro(Math.round(valorCentavos / pedidos))}</strong>
+              </>
+            )}
           </div>
           <div className="bloco-rodape">
             <div>
@@ -123,12 +129,14 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
   if (sessao.papel !== "admin" && sessao.clienteId !== id) notFound();
 
   const d = await carregarDashboard(id);
+  const admin = sessao.papel === "admin";
 
   const shopeeVazio = d.shopeeConectada ? "Coleta de vendas em breve" : "Shopee não conectada";
   const mesTexto = d.temMes ? `01 a ${dataBr(d.ontem).slice(0, 5)}` : "começa amanhã";
 
   // Total do mês (ML + Shopee) até ontem e previsão linear para o mês inteiro.
   const totalMes = d.mes.MELI.fatCentavos + d.mes.SHOPEE.fatCentavos;
+  const pedidosMes = d.mes.MELI.pedidos + d.mes.SHOPEE.pedidos;
   const totalMesAnteriorTrecho = d.mesAnterior.MELI.fatCentavos + d.mesAnterior.SHOPEE.fatCentavos;
   const totalMesPassado = d.mesPassado.MELI.fatCentavos + d.mesPassado.SHOPEE.fatCentavos;
   const diasDecorridos = d.temMes ? Number(d.ontem.slice(8, 10)) : 0;
@@ -175,11 +183,16 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         <div>
           <h1 style={{ margin: 0 }}>Vendas</h1>
           <p className="suave pequeno" style={{ margin: 0 }}>
-            Hoje {dataBr(d.hoje)}, até as {d.horaAgora} · mês até ontem (D-1) ·{" "}
-            <a href={`/clientes/${id}/vendas/detalhe`}>ver detalhado</a>
+            Hoje {dataBr(d.hoje)}, até as {d.horaAgora} · mês até ontem (D-1)
+            {admin && (
+              <>
+                {" · "}
+                <a href={`/clientes/${id}/vendas/detalhe`}>ver detalhado</a>
+              </>
+            )}
           </p>
         </div>
-        <MensagemDoDia clienteId={id} />
+        {admin && <MensagemDoDia clienteId={id} />}
       </div>
 
       {d.falhas.length > 0 && (
@@ -192,6 +205,12 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         <div>
           <span className="resumo-rotulo">Total vendido no mês · ML + Shopee ({mesTexto})</span>
           <span className="resumo-valor">{reaisInteiro(totalMes)}</span>
+          <span className="resumo-extra">
+            {diasDecorridos > 0
+              ? `Média diária ${reaisInteiro(Math.round(totalMes / diasDecorridos))}`
+              : "Média diária —"}
+            {pedidosMes > 0 && ` · TM ${reaisInteiro(Math.round(totalMes / pedidosMes))}`}
+          </span>
           <span className="resumo-detalhe">
             {varTrecho === null
               ? "sem base no mês anterior"
