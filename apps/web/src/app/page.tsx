@@ -6,6 +6,7 @@ import { shopeeConfigurada } from "@/lib/config";
 import { sessaoAtual } from "@/lib/sessao";
 import { criarCliente, excluirCliente, sair } from "./actions";
 import { BotaoEnviar } from "./botao-enviar";
+import { Logo } from "./logo";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +45,14 @@ export default async function Inicio({
   return (
     <main>
       <div className="linha">
-        <div>
-          <h1>Painel BANAH</h1>
-          <p className="suave">
-            {sessao.email} · ambiente {appEnv()}
-          </p>
+        <div className="linha" style={{ justifyContent: "flex-start" }}>
+          <Logo altura={48} />
+          <div>
+            <h1>Painel BANAH</h1>
+            <p className="suave">
+              {sessao.email} · ambiente {appEnv()}
+            </p>
+          </div>
         </div>
         <form action={sair}>
           <BotaoEnviar secundario enviando="Saindo…">

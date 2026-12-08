@@ -1,3 +1,5 @@
+import { Logo } from "@/app/logo";
+
 /** Abas de um cliente: Vendas · Estoque · Preços · Custos. */
 export function Navegacao({
   clienteId,
@@ -17,6 +19,7 @@ export function Navegacao({
   ] as const;
   return (
     <nav className="navegacao">
+      <Logo />
       <a href="/">← Clientes</a>
       <strong>{nome}</strong>
       <div className="abas">
