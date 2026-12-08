@@ -1038,3 +1038,61 @@ select {
   min-height: 170px;
   box-shadow: none;
 }
+
+/* Bloco "Hoje": vazado, na cor da plataforma, com selo ao vivo */
+.bloco.ao-vivo {
+  background: color-mix(in srgb, var(--cor-bloco) 10%, var(--cartao));
+  border: 2px solid var(--cor-bloco);
+  color: var(--texto);
+}
+.bloco.ao-vivo .bloco-valor {
+  color: var(--cor-bloco);
+}
+.bloco.ao-vivo .bloco-titulo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.bloco.ao-vivo .bloco-pedidos,
+.bloco.ao-vivo .bloco-rodape span {
+  color: var(--suave);
+}
+.bloco.ao-vivo .bloco-rodape strong {
+  color: var(--texto);
+}
+.selo-ao-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--cor-bloco);
+  border: 1px solid var(--cor-bloco);
+}
+.selo-ao-vivo::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cor-bloco);
+  animation: pulsar 1.6s ease-in-out infinite;
+}
+@keyframes pulsar {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selo-ao-vivo::before {
+    animation: none;
+  }
+}
