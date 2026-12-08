@@ -716,3 +716,33 @@ select {
   font-size: 11px;
   color: var(--suave);
 }
+
+/* Valor do dia ao passar o mouse nas colunas dos gráficos */
+.grafico .coluna-area {
+  fill: transparent;
+}
+.grafico .coluna:hover .coluna-area {
+  fill: var(--texto);
+  opacity: 0.07;
+}
+.grafico .coluna-rotulo {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.grafico .coluna:hover .coluna-rotulo {
+  opacity: 1;
+}
+.grafico .coluna-rotulo rect {
+  fill: var(--texto);
+}
+.grafico .rotulo-dia {
+  font-size: 10px;
+  fill: var(--fundo);
+  opacity: 0.8;
+}
+.grafico .rotulo-valor {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--fundo);
+}
