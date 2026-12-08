@@ -26,6 +26,9 @@ importers:
       '@banah/connector-ml':
         specifier: workspace:*
         version: link:../../packages/connectors/ml
+      '@banah/connector-shopee':
+        specifier: workspace:*
+        version: link:../../packages/connectors/shopee
       '@banah/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -67,6 +70,18 @@ importers:
   packages/agents: {}
 
   packages/connectors/ml:
+    dependencies:
+      '@banah/db':
+        specifier: workspace:*
+        version: link:../../db
+      '@banah/shared':
+        specifier: workspace:*
+        version: link:../../shared
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(postgres@4.0.0)
+
+  packages/connectors/shopee:
     dependencies:
       '@banah/db':
         specifier: workspace:*
