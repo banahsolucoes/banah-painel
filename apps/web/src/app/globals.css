@@ -914,3 +914,69 @@ select {
   font-weight: 700;
   fill: var(--texto);
 }
+
+/* Resumo do mês: uma cor de fundo (verde) por coluna */
+.resumo-mes {
+  background: none;
+  padding: 0;
+  gap: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  .resumo-mes {
+    background: none;
+  }
+}
+.resumo-mes > div {
+  padding: 16px 20px;
+  border-radius: 14px;
+  color: #fff;
+  text-align: center;
+}
+.resumo-mes > div + div {
+  border-left: 0;
+  padding-left: 20px;
+}
+.resumo-mes > .resumo-total {
+  background: #1f7a4a;
+}
+.resumo-mes > .resumo-previsao {
+  background: #2e9960;
+}
+.resumo-mes > .resumo-passado {
+  background: #14563a;
+}
+
+/* Títulos dos quadros: centralizados e sem letras espaçadas */
+.painel h2 {
+  text-align: center;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+.grade-2 > .painel {
+  align-items: center;
+}
+.grade-2 > .painel > * {
+  width: 100%;
+}
+.rosca {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+.rosca > svg {
+  width: 190px;
+  flex: 0 0 190px;
+}
+.rosca > .legenda {
+  flex: 0 1 460px;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .rosca {
+    flex-direction: column;
+  }
+}
+.legenda-linha {
+  justify-content: center;
+}
