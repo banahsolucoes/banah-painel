@@ -21,6 +21,8 @@ const reaisCurto = (centavos: number) => {
   });
 };
 const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const diaSemana = (d: string) => SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()] ?? "";
 
 /** Rosca: fatias com legenda ao lado. */
 export function Rosca({
@@ -28,7 +30,7 @@ export function Rosca({
   centro,
   rotuloCentro,
 }: {
-  fatias: { rotulo: string; valor: number; detalhe?: string }[];
+  fatias: { rotulo: string; sub?: string; valor: number; detalhe?: string }[];
   centro: string;
   rotuloCentro: string;
 }) {
@@ -76,6 +78,7 @@ export function Rosca({
             <span className="bolinha" style={{ background: CORES_PIZZA[i % CORES_PIZZA.length] }} />
             <span className="legenda-texto" title={f.rotulo}>
               {f.rotulo}
+              {f.sub && <span className="legenda-sub">{f.sub}</span>}
             </span>
             <span className="legenda-valor">
               {total > 0 ? `${Math.round((f.valor / total) * 100)}%` : "—"}
@@ -97,13 +100,13 @@ export function BarrasPorDia({
   series: { nome: string; cor: string; valores: number[] }[];
 }) {
   const W = 640;
-  const H = 220;
-  const base = 190;
+  const H = 236;
+  const base = 196;
   const topo = 16;
   const totais = dias.map((_, i) => series.reduce((s, x) => s + (x.valores[i] ?? 0), 0));
   const max = Math.max(1, ...totais);
   const passo = W / dias.length;
-  const larg = Math.max(4, passo * 0.68);
+  const larg = Math.max(4, passo * 0.56);
 
   return (
     <div>
@@ -136,11 +139,12 @@ export function BarrasPorDia({
                   <rect key={s.nome} x={x} y={y} width={larg} height={h} rx="2" fill={s.cor} />
                 ) : null;
               })}
-              {(i % 5 === 0 || i === dias.length - 1) && (
-                <text x={x + larg / 2} y={H - 8} textAnchor="middle" className="eixo">
-                  {diaMes(d)}
-                </text>
-              )}
+              <text x={x + larg / 2} y={H - 22} textAnchor="middle" className="eixo-semana">
+                {diaSemana(d)}
+              </text>
+              <text x={x + larg / 2} y={H - 8} textAnchor="middle" className="eixo">
+                {diaMes(d)}
+              </text>
             </g>
           );
         })}

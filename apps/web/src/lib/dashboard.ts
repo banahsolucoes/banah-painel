@@ -110,6 +110,7 @@ export async function carregarDashboard(clienteId: string) {
   const ontemMesmaHora = new Date(agora.getTime() - 864e5);
 
   const inicio30 = somarDias(hoje, -29);
+  const inicio10 = somarDias(hoje, -9);
   const falhas: Falhas = [];
   // Uma consulta por vez: não disputa conexão com o pooler e o log mostra qual demora.
   const mes = temMes
@@ -151,7 +152,7 @@ export async function carregarDashboard(clienteId: string) {
     )
   ).map((m) => ({ ...m, fat: Number(m.fat) }));
 
-  // Vendas por dia, por canal, últimos 30 dias.
+  // Vendas por dia, por canal, últimos 10 dias.
   const serieBruta = await consulta<{ dia: string; canal: Canal; fat: string }>(
     falhas,
     "vendas por dia",
@@ -159,15 +160,15 @@ export async function carregarDashboard(clienteId: string) {
     select p.dia_venda::text as dia, c.canal::text as canal,
       coalesce(sum(p.total_centavos), 0)::bigint as fat
     from pedidos p join contas_canal c on c.id = p.conta_id
-    where p.cliente_id = ${clienteId} and p.dia_venda between ${inicio30} and ${hoje}
+    where p.cliente_id = ${clienteId} and p.dia_venda between ${inicio10} and ${hoje}
       and p.status not in ${STATUS_FORA}
     group by 1, 2
   `,
     [],
   );
   const serie: { dia: string; MELI: number; SHOPEE: number }[] = [];
-  for (let i = 0; i < 30; i++) {
-    const d = somarDias(inicio30, i);
+  for (let i = 0; i < 10; i++) {
+    const d = somarDias(inicio10, i);
     serie.push({ dia: d, MELI: 0, SHOPEE: 0 });
   }
   for (const l of serieBruta) {

@@ -876,3 +876,41 @@ select {
   gap: 6px;
   align-items: center;
 }
+
+/* SKUs: mais espaço para o nome do produto, tudo centralizado no quadro */
+.grade-2 {
+  grid-template-columns: 1.25fr 1fr;
+}
+@media (max-width: 1000px) {
+  .grade-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.grade-2 > .painel {
+  display: flex;
+  flex-direction: column;
+}
+.grade-2 > .painel > :not(h2) {
+  margin-block: auto;
+}
+.rosca {
+  grid-template-columns: 190px minmax(0, 1fr);
+  justify-content: center;
+  max-width: 760px;
+  width: 100%;
+  margin-inline: auto;
+}
+.legenda-texto {
+  display: grid;
+  white-space: normal;
+  line-height: 1.25;
+}
+.legenda-sub {
+  font-size: 11px;
+  color: var(--suave);
+}
+.grafico .eixo-semana {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--texto);
+}
