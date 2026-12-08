@@ -2,6 +2,7 @@ import {
   coletarAds,
   coletarAnuncios,
   coletarFretes,
+  coletarLogisticas,
   coletarPedidos,
   coletarReputacao,
   mlGet,
@@ -123,6 +124,13 @@ export const handlers: Record<string, Handler> = {
     log.info("fretes coletados", { contaId, ...r });
   },
 
+  "ml.logisticas": async (job) => {
+    const { contaId } = job.payload as { contaId: string };
+    const { conta, token } = await contaComToken(contaId);
+    const r = await coletarLogisticas(db(), conta, token);
+    log.info("modalidades de envio classificadas", { contaId, ...r });
+  },
+
   "ml.reputacao": async (job) => {
     const { contaId } = job.payload as { contaId: string };
     const { conta, token } = await contaComToken(contaId);
@@ -217,6 +225,12 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
       conferencia: `ml.pedidos.${bloco}`,
     } satisfies PayloadPedidos,
   });
+  await enfileirar(db(), {
+    ...base,
+    tipo: "ml.logisticas",
+    chaveUnica: `ml.logisticas:${conta.id}:${bloco15}`,
+    payload,
+  });
   // A cada 15 minutos: pedidos das últimas 3 h, para o "Hoje" do painel andar durante o dia.
   await enfileirar(db(), {
     ...base,
@@ -242,7 +256,7 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
 }
 
 /** Versão da carga inicial da Shopee (subir força recarregar o histórico uma vez). */
-const VERSAO_CARGA_SHOPEE = 1;
+const VERSAO_CARGA_SHOPEE = 2; // v2: modalidade (Full x normal) nos pedidos
 
 /**
  * Tarefas da Shopee: carga inicial de 91 dias por data de criação (janelas de 13 dias),

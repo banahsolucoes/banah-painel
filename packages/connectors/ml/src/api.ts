@@ -201,6 +201,12 @@ export async function custoFreteVendedor(token: string, shippingId: string, sell
     .reduce((t, s) => t + (s.cost ?? 0), 0);
 }
 
+/** Modalidade real do envio (fulfillment, xd_drop_off, self_service, cross_docking...). */
+export async function logisticaDoEnvio(token: string, shippingId: string) {
+  const r = await mlGet<{ logistic_type?: string | null }>(token, `/shipments/${shippingId}`);
+  return r.logistic_type ?? "desconhecida";
+}
+
 export type MlReputacao = {
   level_id?: string | null;
   power_seller_status?: string | null;

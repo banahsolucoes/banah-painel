@@ -26,6 +26,7 @@ import {
   custoFreteVendedor,
   listarIdsAnuncios,
   localDoTipoEstoque,
+  logisticaDoEnvio,
   type MlItem,
   type MlPrecoVenda,
   type MlTarifa,
@@ -438,6 +439,63 @@ export async function coletarFretes(db: Db, conta: Conta, token: string, limite 
       }
       throw erro;
     }
+  }
+  return { pendentes: pendentes.length, gravados };
+}
+
+/**
+ * Classifica a modalidade de envio (Full, Agência, Flex...) dos pedidos dos últimos 62 dias
+ * que ainda não têm. Uma chamada por envio, 8 por vez, no máximo `limite` por rodada.
+ */
+export async function coletarLogisticas(db: Db, conta: Conta, token: string, limite = 160) {
+  const desde = diaLocal(new Date(Date.now() - 62 * 864e5));
+  // Pedido sem envio (retirada, a combinar) não tem o que consultar.
+  await db
+    .update(pedidos)
+    .set({ logistica: "sem_envio" })
+    .where(
+      and(
+        eq(pedidos.contaId, conta.id),
+        isNull(pedidos.logistica),
+        isNull(pedidos.shippingId),
+        sql`${pedidos.diaVenda} >= ${desde}`,
+      ),
+    );
+  const pendentes = await db
+    .select({ shippingId: pedidos.shippingId })
+    .from(pedidos)
+    .where(
+      and(
+        eq(pedidos.contaId, conta.id),
+        isNull(pedidos.logistica),
+        isNotNull(pedidos.shippingId),
+        sql`${pedidos.diaVenda} >= ${desde}`,
+      ),
+    )
+    .groupBy(pedidos.shippingId)
+    .orderBy(sql`max(${pedidos.diaVenda}) desc`)
+    .limit(limite);
+
+  let gravados = 0;
+  for (let i = 0; i < pendentes.length; i += 8) {
+    await Promise.all(
+      pendentes.slice(i, i + 8).map(async ({ shippingId }) => {
+        if (!shippingId) return;
+        let tipo: string;
+        try {
+          tipo = await logisticaDoEnvio(token, shippingId);
+        } catch (erro) {
+          if (erro instanceof MlErro && (erro.status === 404 || erro.status === 403)) {
+            tipo = "desconhecida";
+          } else throw erro;
+        }
+        await db
+          .update(pedidos)
+          .set({ logistica: tipo })
+          .where(and(eq(pedidos.contaId, conta.id), eq(pedidos.shippingId, shippingId)));
+        gravados++;
+      }),
+    );
   }
   return { pendentes: pendentes.length, gravados };
 }
