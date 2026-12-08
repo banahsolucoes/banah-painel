@@ -231,11 +231,11 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
     chaveUnica: `ml.logisticas:${conta.id}:${bloco15}`,
     payload,
   });
-  // A cada 15 minutos: pedidos das últimas 3 h, para o "Hoje" do painel andar durante o dia.
+  // A cada 5 minutos: pedidos das últimas 3 h, para o "Hoje" do painel andar durante o dia.
   await enfileirar(db(), {
     ...base,
     tipo: "ml.pedidos",
-    chaveUnica: `ml.pedidos:${conta.id}:q${bloco15}`,
+    chaveUnica: `ml.pedidos:${conta.id}:c${Math.floor(agora.getTime() / (5 * 60e3))}`,
     payload: {
       contaId: conta.id,
       campo: "date_last_updated",
@@ -260,7 +260,7 @@ const VERSAO_CARGA_SHOPEE = 3; // v3: pago x nunca pago nos cancelados
 
 /**
  * Tarefas da Shopee: carga inicial de 91 dias por data de criação (janelas de 13 dias),
- * pedidos alterados nas últimas 3 h a cada 15 min e nas últimas 48 h a cada 6 h.
+ * pedidos alterados nas últimas 3 h a cada 5 min e nas últimas 48 h a cada 6 h.
  */
 export async function agendarContaShopee(conta: typeof contasCanal.$inferSelect) {
   const agora = new Date();
@@ -289,7 +289,7 @@ export async function agendarContaShopee(conta: typeof contasCanal.$inferSelect)
   }
   await enfileirar(db(), {
     ...base,
-    chaveUnica: `shopee.pedidos:${conta.id}:q${bloco15}`,
+    chaveUnica: `shopee.pedidos:${conta.id}:c${Math.floor(agora.getTime() / (5 * 60e3))}`,
     payload: {
       contaId: conta.id,
       campo: "update_time",
