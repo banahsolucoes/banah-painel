@@ -58,6 +58,7 @@ function Bloco({
   antesCentavos,
   rotuloAntes,
   vazio,
+  canceladoCentavos,
 }: {
   titulo: string;
   cor: string;
@@ -67,6 +68,8 @@ function Bloco({
   antesCentavos: number;
   rotuloAntes: string;
   vazio?: string;
+  /** Valor pago e cancelado depois: mostrado só como % do valor do bloco. */
+  canceladoCentavos?: number;
 }) {
   const v = variacao(valorCentavos, antesCentavos);
   return (
@@ -79,6 +82,9 @@ function Bloco({
           <div className="bloco-valor">{reaisInteiro(valorCentavos)}</div>
           <div className="bloco-pedidos">
             {pedidos} {pedidos === 1 ? "pedido" : "pedidos"}
+            {canceladoCentavos !== undefined && valorCentavos > 0 && (
+              <> · {pct((canceladoCentavos / valorCentavos) * 100)} cancelados</>
+            )}
           </div>
           <div className="bloco-rodape">
             <div>
@@ -163,6 +169,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
   // Total do mês (ML + Shopee) até ontem e previsão linear para o mês inteiro.
   const totalMes = d.mes.MELI.fatCentavos + d.mes.SHOPEE.fatCentavos;
   const pedidosMes = d.mes.MELI.pedidos + d.mes.SHOPEE.pedidos;
+  const canceladoMes = d.mes.MELI.canceladoCentavos + d.mes.SHOPEE.canceladoCentavos;
   const totalMesAnteriorTrecho = d.mesAnterior.MELI.fatCentavos + d.mesAnterior.SHOPEE.fatCentavos;
   const totalMesPassado = d.mesPassado.MELI.fatCentavos + d.mesPassado.SHOPEE.fatCentavos;
   const diasDecorridos = d.temMes ? Number(d.ontem.slice(8, 10)) : 0;
@@ -229,13 +236,16 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
 
       <section className="resumo-mes">
         <div>
-          <span className="resumo-rotulo">Total vendido no mês · ML + Shopee ({mesTexto})</span>
+          <span className="resumo-rotulo">
+            Total vendido no mês · pedidos pagos ML + Shopee ({mesTexto})
+          </span>
           <span className="resumo-valor">{reaisInteiro(totalMes)}</span>
           <span className="resumo-extra">
             {diasDecorridos > 0
               ? `Média diária ${reaisInteiro(Math.round(totalMes / diasDecorridos))}`
               : "Média diária —"}
             {pedidosMes > 0 && ` · TM ${reaisInteiro(Math.round(totalMes / pedidosMes))}`}
+            {totalMes > 0 && ` · Cancelados ${pct((canceladoMes / totalMes) * 100)}`}
           </span>
           <span className="resumo-detalhe">
             {varTrecho === null
@@ -275,6 +285,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
             cor={COR_ML}
             textoEscuro
             valorCentavos={d.mes.MELI.fatCentavos}
+            canceladoCentavos={d.mes.MELI.canceladoCentavos}
             pedidos={d.mes.MELI.pedidos}
             antesCentavos={d.mesAnterior.MELI.fatCentavos}
             rotuloAntes="Mês anterior"
@@ -299,6 +310,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
             titulo={`Mês (${mesTexto})`}
             cor={COR_SHOPEE}
             valorCentavos={d.mes.SHOPEE.fatCentavos}
+            canceladoCentavos={d.mes.SHOPEE.canceladoCentavos}
             pedidos={d.mes.SHOPEE.pedidos}
             antesCentavos={d.mesAnterior.SHOPEE.fatCentavos}
             rotuloAntes="Mês anterior"

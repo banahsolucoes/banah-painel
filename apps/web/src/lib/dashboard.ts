@@ -2,7 +2,11 @@ import { clientes, db } from "@banah/db";
 import { diaLocal, log, somarDias } from "@banah/shared";
 import { eq, type SQL, sql } from "drizzle-orm";
 
-const STATUS_FORA = sql`('cancelled', 'invalid')`;
+/**
+ * Mesma regra da planilha de vendas (e do contrato): conta todo pedido PAGO, inclusive os
+ * cancelados ou devolvidos depois. Só fica de fora o que nunca foi pago.
+ */
+const STATUS_FORA = sql`('invalid', 'confirmed', 'payment_required', 'payment_in_process', 'partially_paid')`;
 export type Canal = "MELI" | "SHOPEE";
 
 /** Consultas que falharam ou passaram do limite nesta carga (mostradas na tela). */
@@ -38,12 +42,13 @@ async function porCanal(
   ateInstante?: Date,
 ) {
   const corte = ateInstante ? sql`and p.canal_criado_em <= ${ateInstante.toISOString()}` : sql``;
-  const linhas = await consulta<{ canal: Canal; pedidos: number; fat: string }>(
+  const linhas = await consulta<{ canal: Canal; pedidos: number; fat: string; cancelado: string }>(
     falhas,
     nome,
     sql`
     select c.canal::text as canal, count(*)::int as pedidos,
-      coalesce(sum(p.total_centavos), 0)::bigint as fat
+      coalesce(sum(p.total_centavos), 0)::bigint as fat,
+      coalesce(sum(p.total_centavos) filter (where p.status in ('cancelled', 'pending_cancel')), 0)::bigint as cancelado
     from pedidos p join contas_canal c on c.id = p.conta_id
     where p.cliente_id = ${clienteId} and p.dia_venda between ${de} and ${ate}
       and p.status not in ${STATUS_FORA} ${corte}
@@ -51,11 +56,16 @@ async function porCanal(
   `,
     [],
   );
-  const r: Record<Canal, { pedidos: number; fatCentavos: number }> = {
-    MELI: { pedidos: 0, fatCentavos: 0 },
-    SHOPEE: { pedidos: 0, fatCentavos: 0 },
+  const r: Record<Canal, { pedidos: number; fatCentavos: number; canceladoCentavos: number }> = {
+    MELI: { pedidos: 0, fatCentavos: 0, canceladoCentavos: 0 },
+    SHOPEE: { pedidos: 0, fatCentavos: 0, canceladoCentavos: 0 },
   };
-  for (const l of linhas) r[l.canal] = { pedidos: l.pedidos, fatCentavos: Number(l.fat) };
+  for (const l of linhas)
+    r[l.canal] = {
+      pedidos: l.pedidos,
+      fatCentavos: Number(l.fat),
+      canceladoCentavos: Number(l.cancelado),
+    };
   return r;
 }
 
