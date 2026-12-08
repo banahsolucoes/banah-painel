@@ -1096,3 +1096,10 @@ select {
     animation: none;
   }
 }
+
+/* Balão do gráfico por dia: linha por plataforma */
+.grafico .rotulo-serie {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--fundo);
+}
