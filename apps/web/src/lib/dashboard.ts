@@ -1,21 +1,56 @@
 import { clientes, db } from "@banah/db";
-import { diaLocal, somarDias } from "@banah/shared";
-import { eq, sql } from "drizzle-orm";
+import { diaLocal, log, somarDias } from "@banah/shared";
+import { eq, type SQL, sql } from "drizzle-orm";
 
 const STATUS_FORA = sql`('cancelled', 'invalid')`;
 export type Canal = "MELI" | "SHOPEE";
 
+/** Consultas que falharam ou passaram do limite nesta carga (mostradas na tela). */
+type Falhas = string[];
+
+/**
+ * Executa uma consulta com limite de 20 s no próprio Postgres e registra a duração no log.
+ * Se falhar ou estourar o limite, devolve `padrao` e anota a falha: a página abre mesmo assim.
+ */
+async function consulta<T>(falhas: Falhas, nome: string, q: SQL, padrao: T[]): Promise<T[]> {
+  const t0 = Date.now();
+  try {
+    const linhas = await db().transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = 20000`);
+      return (await tx.execute(q)) as unknown as T[];
+    });
+    log.info("dashboard consulta", { nome, ms: Date.now() - t0 });
+    return linhas;
+  } catch (e) {
+    log.warn("dashboard consulta falhou", { nome, ms: Date.now() - t0, erro: String(e) });
+    falhas.push(nome);
+    return padrao;
+  }
+}
+
 /** Faturamento e pedidos por canal num intervalo de dias (opcionalmente até um instante). */
-async function porCanal(clienteId: string, de: string, ate: string, ateInstante?: Date) {
+async function porCanal(
+  falhas: Falhas,
+  nome: string,
+  clienteId: string,
+  de: string,
+  ate: string,
+  ateInstante?: Date,
+) {
   const corte = ateInstante ? sql`and p.canal_criado_em <= ${ateInstante.toISOString()}` : sql``;
-  const linhas = (await db().execute(sql`
+  const linhas = await consulta<{ canal: Canal; pedidos: number; fat: string }>(
+    falhas,
+    nome,
+    sql`
     select c.canal::text as canal, count(*)::int as pedidos,
       coalesce(sum(p.total_centavos), 0)::bigint as fat
     from pedidos p join contas_canal c on c.id = p.conta_id
     where p.cliente_id = ${clienteId} and p.dia_venda between ${de} and ${ate}
       and p.status not in ${STATUS_FORA} ${corte}
     group by 1
-  `)) as unknown as { canal: Canal; pedidos: number; fat: string }[];
+  `,
+    [],
+  );
   const r: Record<Canal, { pedidos: number; fatCentavos: number }> = {
     MELI: { pedidos: 0, fatCentavos: 0 },
     SHOPEE: { pedidos: 0, fatCentavos: 0 },
@@ -24,13 +59,18 @@ async function porCanal(clienteId: string, de: string, ate: string, ateInstante?
   return r;
 }
 
-async function ads(clienteId: string, de: string, ate: string) {
-  const [a] = (await db().execute(sql`
+async function ads(falhas: Falhas, nome: string, clienteId: string, de: string, ate: string) {
+  const [a] = await consulta<{ custo: string; receita: string; cliques: string }>(
+    falhas,
+    nome,
+    sql`
     select coalesce(sum(custo_centavos), 0)::bigint as custo,
       coalesce(sum(receita_centavos), 0)::bigint as receita,
       coalesce(sum(cliques), 0)::bigint as cliques
     from ads_diario where cliente_id = ${clienteId} and dia between ${de} and ${ate}
-  `)) as unknown as { custo: string; receita: string; cliques: string }[];
+  `,
+    [],
+  );
   const custo = Number(a?.custo ?? 0);
   const receita = Number(a?.receita ?? 0);
   const cliques = Number(a?.cliques ?? 0);
@@ -70,25 +110,34 @@ export async function carregarDashboard(clienteId: string) {
   const ontemMesmaHora = new Date(agora.getTime() - 864e5);
 
   const inicio30 = somarDias(hoje, -29);
-  const [mes, mesAnterior, dia, diaAnterior, adsOntem, adsMes, adsMesAnterior] = await Promise.all([
-    temMes ? porCanal(clienteId, inicioMes, ontem) : porCanal(clienteId, hoje, ontem),
-    porCanal(clienteId, ant.inicio, ant.dia),
-    porCanal(clienteId, hoje, hoje),
-    porCanal(clienteId, ontem, ontem, ontemMesmaHora),
-    ads(clienteId, ontem, ontem),
-    temMes ? ads(clienteId, inicioMes, ontem) : ads(clienteId, hoje, ontem),
-    ads(clienteId, ant.inicio, ant.dia),
-  ]);
+  const falhas: Falhas = [];
+  // Uma consulta por vez: não disputa conexão com o pooler e o log mostra qual demora.
+  const mes = temMes
+    ? await porCanal(falhas, "mes", clienteId, inicioMes, ontem)
+    : await porCanal(falhas, "mes", clienteId, hoje, ontem);
+  const mesAnterior = await porCanal(falhas, "mes anterior", clienteId, ant.inicio, ant.dia);
+  const dia = await porCanal(falhas, "hoje", clienteId, hoje, hoje);
+  const diaAnterior = await porCanal(falhas, "ontem", clienteId, ontem, ontem, ontemMesmaHora);
+  const adsOntem = await ads(falhas, "ads ontem", clienteId, ontem, ontem);
+  const adsMes = temMes
+    ? await ads(falhas, "ads mes", clienteId, inicioMes, ontem)
+    : await ads(falhas, "ads mes", clienteId, hoje, ontem);
+  const adsMesAnterior = await ads(falhas, "ads mes anterior", clienteId, ant.inicio, ant.dia);
 
   // Vendas por dia, por canal, últimos 30 dias.
-  const serieBruta = (await db().execute(sql`
+  const serieBruta = await consulta<{ dia: string; canal: Canal; fat: string }>(
+    falhas,
+    "vendas por dia",
+    sql`
     select p.dia_venda::text as dia, c.canal::text as canal,
       coalesce(sum(p.total_centavos), 0)::bigint as fat
     from pedidos p join contas_canal c on c.id = p.conta_id
     where p.cliente_id = ${clienteId} and p.dia_venda between ${inicio30} and ${hoje}
       and p.status not in ${STATUS_FORA}
     group by 1, 2
-  `)) as unknown as { dia: string; canal: Canal; fat: string }[];
+  `,
+    [],
+  );
   const serie: { dia: string; MELI: number; SHOPEE: number }[] = [];
   for (let i = 0; i < 30; i++) {
     const d = somarDias(inicio30, i);
@@ -100,7 +149,10 @@ export async function carregarDashboard(clienteId: string) {
   }
 
   // Ads por dia, últimos 30 dias.
-  const adsSerie = (await db().execute(sql`
+  const adsSerie = await consulta<{ dia: string; custo: string; receita: string }>(
+    falhas,
+    "ads por dia",
+    sql`
     with dias as (
       select generate_series(${inicio30}::date, ${hoje}::date, '1 day')::date as dia
     )
@@ -108,10 +160,20 @@ export async function carregarDashboard(clienteId: string) {
       coalesce(sum(a.receita_centavos), 0)::bigint as receita
     from dias d left join ads_diario a on a.dia = d.dia and a.cliente_id = ${clienteId}
     group by d.dia order by d.dia
-  `)) as unknown as { dia: string; custo: string; receita: string }[];
+  `,
+    [],
+  );
 
   // 6 SKUs mais vendidos no mês (unidades), anúncios do mesmo SKU somados.
-  const topSkus = (await db().execute(sql`
+  const topSkus = await consulta<{
+    sku: string;
+    titulo: string | null;
+    unidades: number;
+    fat: string;
+  }>(
+    falhas,
+    "top skus",
+    sql`
     with chave as (
       select item_id, coalesce(nullif(trim(sku), ''), item_id) as chave, titulo
       from anuncios where cliente_id = ${clienteId}
@@ -126,13 +188,19 @@ export async function carregarDashboard(clienteId: string) {
     where pi.cliente_id = ${clienteId} and p.dia_venda between ${inicioMes} and ${hoje}
       and p.status not in ${STATUS_FORA}
     group by 1 order by unidades desc, fat desc
-  `)) as unknown as { sku: string; titulo: string | null; unidades: number; fat: string }[];
+    limit 50
+  `,
+    [],
+  );
 
   const shopeeConectada =
     (
-      (await db().execute(sql`
-        select 1 from contas_canal where cliente_id = ${clienteId} and canal = 'SHOPEE' limit 1
-      `)) as unknown[]
+      await consulta(
+        falhas,
+        "shopee conectada",
+        sql`select 1 from contas_canal where cliente_id = ${clienteId} and canal = 'SHOPEE' limit 1`,
+        [],
+      )
     ).length > 0;
 
   const cliente = await db().query.clientes.findFirst({ where: eq(clientes.id, clienteId) });
@@ -162,5 +230,6 @@ export async function carregarDashboard(clienteId: string) {
     })),
     topSkus: topSkus.map((t) => ({ ...t, fat: Number(t.fat) })),
     shopeeConectada,
+    falhas,
   };
 }
