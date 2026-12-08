@@ -4,7 +4,9 @@ import { clientes, db } from "@banah/db";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirAdmin } from "@/lib/sessao";
+import { numerosExpedicao } from "@/lib/expedicao";
+import { montarMensagem } from "@/lib/mensagem-expedicao";
+import { exigirAdmin, sessaoAtual } from "@/lib/sessao";
 
 export async function salvarImposto(form: FormData) {
   await exigirAdmin();
@@ -34,4 +36,24 @@ export async function salvarImposto(form: FormData) {
     .where(eq(clientes.id, clienteId));
   revalidatePath(destino);
   redirect(`${destino}?msg=${encodeURIComponent("Alíquota salva.")}`);
+}
+
+/** Mensagem de expedição do dia, calculada na hora nas APIs do ML e da Shopee. */
+export async function gerarMensagemDoDia(
+  clienteId: string,
+): Promise<{ mensagem: string; erros: string[]; geradaEm: string }> {
+  const sessao = await sessaoAtual();
+  if (!sessao || (sessao.papel !== "admin" && sessao.clienteId !== clienteId)) {
+    return { mensagem: "", erros: ["Sem acesso a este cliente."], geradaEm: "" };
+  }
+  const numeros = await numerosExpedicao(clienteId);
+  return {
+    mensagem: montarMensagem(numeros),
+    erros: numeros.erros,
+    geradaEm: new Date().toLocaleTimeString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 }

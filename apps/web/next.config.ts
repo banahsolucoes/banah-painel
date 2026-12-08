@@ -7,6 +7,7 @@ const config: NextConfig = {
     "@banah/db",
     "@banah/jobs",
     "@banah/connector-ml",
+    "@banah/connector-shopee",
     "@banah/core",
   ],
   poweredByHeader: false,

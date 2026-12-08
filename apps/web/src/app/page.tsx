@@ -2,6 +2,7 @@ import { clientes, contasCanal, db } from "@banah/db";
 import { appEnv } from "@banah/shared";
 import { asc } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { shopeeConfigurada } from "@/lib/config";
 import { sessaoAtual } from "@/lib/sessao";
 import { criarCliente, excluirCliente, sair } from "./actions";
 import { BotaoEnviar } from "./botao-enviar";
@@ -38,6 +39,7 @@ export default async function Inicio({
     .from(clientes)
     .orderBy(asc(clientes.nome), asc(clientes.criadoEm));
   const contas = await db().select().from(contasCanal);
+  const comShopee = shopeeConfigurada();
 
   return (
     <main>
@@ -84,6 +86,13 @@ export default async function Inicio({
                     </BotaoEnviar>
                   </form>
                 )}
+                {doCliente.length > 0 &&
+                  comShopee &&
+                  !doCliente.some((k) => k.canal === "SHOPEE") && (
+                    <a className="botao secundario" href={`/api/auth/shopee/start?cliente=${c.id}`}>
+                      Conectar Shopee
+                    </a>
+                  )}
                 {doCliente.length > 0 ? (
                   <a className="botao" href={`/clientes/${c.id}/vendas`}>
                     Abrir painel
@@ -98,7 +107,8 @@ export default async function Inicio({
             {doCliente.map((k) => (
               <p key={k.id} className="linha">
                 <span>
-                  {k.canal === "MELI" ? "Mercado Livre" : k.canal} · {k.apelido ?? k.sellerId}
+                  {k.canal === "MELI" ? "Mercado Livre" : k.canal === "SHOPEE" ? "Shopee" : k.canal}{" "}
+                  · {k.apelido ?? k.sellerId}
                 </span>
                 <span className={`selo ${CLASSE_STATUS[k.status]}`}>{ROTULO_STATUS[k.status]}</span>
               </p>

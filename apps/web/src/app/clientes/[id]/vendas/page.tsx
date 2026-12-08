@@ -7,8 +7,11 @@ import { sessaoAtual } from "@/lib/sessao";
 import { curto } from "@/lib/texto";
 import { carregarVendas, PERIODOS, type Periodo } from "@/lib/vendas";
 import { salvarImposto } from "./actions";
+import { MensagemDoDia } from "./mensagem-do-dia";
 
 export const dynamic = "force-dynamic";
+// O botão da mensagem do dia consulta envio por envio no ML.
+export const maxDuration = 120;
 
 const reais = (c: number | null) =>
   c === null
@@ -108,6 +111,10 @@ export default async function Vendas({
         </div>
       </div>
       <p className="suave pequeno">Comparação com o período anterior de mesmo tamanho.</p>
+
+      <div style={{ margin: "12px 0" }}>
+        <MensagemDoDia clienteId={id} />
+      </div>
 
       {msg && <div className="aviso">{msg}</div>}
 

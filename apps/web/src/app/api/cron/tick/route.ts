@@ -1,7 +1,9 @@
+import { obterTokenShopee } from "@banah/connector-shopee";
 import { contasCanal, db } from "@banah/db";
 import { executarLote } from "@banah/jobs";
 import { exigir, log } from "@banah/shared";
 import { eq } from "drizzle-orm";
+import { chaveTokens, shopeeApp, shopeeConfigurada } from "@/lib/config";
 import { agendarConta, handlers } from "@/lib/handlers";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,19 @@ export async function GET(request: Request) {
   for (const c of contas) {
     if (c.status === "revogada") continue;
     await agendarConta(c);
+  }
+
+  // Shopee: só mantém o token vivo (o refresh token vence em 30 dias sem uso).
+  if (shopeeConfigurada()) {
+    const lojas = await db().select().from(contasCanal).where(eq(contasCanal.canal, "SHOPEE"));
+    for (const l of lojas) {
+      if (l.status === "revogada") continue;
+      try {
+        await obterTokenShopee(db(), l.id, shopeeApp(), chaveTokens());
+      } catch (e) {
+        log.warn("token Shopee não renovado", { contaId: l.id, erro: String(e) });
+      }
+    }
   }
 
   const resultado = await executarLote(db(), handlers, { limite: 10, tempoMaxMs: 240_000 });
