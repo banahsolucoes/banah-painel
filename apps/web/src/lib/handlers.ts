@@ -7,11 +7,12 @@ import {
   mlGet,
   obterAccessToken,
 } from "@banah/connector-ml";
+import { coletarPedidosShopee, obterTokenShopee } from "@banah/connector-shopee";
 import { contasCanal, db } from "@banah/db";
 import { enfileirar, type Handler } from "@banah/jobs";
 import { diaLocal, log, somarDias } from "@banah/shared";
 import { eq } from "drizzle-orm";
-import { chaveTokens, mlApp } from "./config";
+import { chaveTokens, mlApp, shopeeApp } from "./config";
 
 /** Dias de histórico de pedidos puxados na conexão (60 da previsão + folga). */
 export const DIAS_CARGA_INICIAL = 91;
@@ -129,6 +130,29 @@ export const handlers: Record<string, Handler> = {
     log.info("reputação coletada", { contaId, nivel: r.nivel });
   },
 
+  "shopee.pedidos": async (job) => {
+    const p = job.payload as {
+      contaId: string;
+      campo: "create_time" | "update_time";
+      de: string;
+      ate: string;
+      conferencia: string;
+    };
+    const conta = await db().query.contasCanal.findFirst({ where: eq(contasCanal.id, p.contaId) });
+    if (!conta) throw new Error(`Conta ${p.contaId} não existe mais`);
+    const app = shopeeApp();
+    const { token } = await obterTokenShopee(db(), conta.id, app, chaveTokens());
+    const r = await coletarPedidosShopee(
+      db(),
+      conta,
+      app,
+      token,
+      { campo: p.campo, de: new Date(p.de), ate: new Date(p.ate) },
+      { tipo: p.conferencia, dia: diaLocal() },
+    );
+    log.info("pedidos Shopee coletados", { contaId: p.contaId, ...r });
+  },
+
   "ml.ads": async (job) => {
     const { contaId, dia } = job.payload as { contaId: string; dia: string };
     const { conta, token } = await contaComToken(contaId);
@@ -193,6 +217,19 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
       conferencia: `ml.pedidos.${bloco}`,
     } satisfies PayloadPedidos,
   });
+  // A cada 15 minutos: pedidos das últimas 3 h, para o "Hoje" do painel andar durante o dia.
+  await enfileirar(db(), {
+    ...base,
+    tipo: "ml.pedidos",
+    chaveUnica: `ml.pedidos:${conta.id}:q${bloco15}`,
+    payload: {
+      contaId: conta.id,
+      campo: "date_last_updated",
+      de: new Date(agora.getTime() - 3 * 3600e3).toISOString(),
+      ate: agora.toISOString(),
+      conferencia: `ml.pedidos.recentes.${hoje}`,
+    } satisfies PayloadPedidos,
+  });
   // Ads: hoje (parcial) e os dois dias anteriores (consolidam por volta das 10 h).
   for (const dia of [hoje, somarDias(hoje, -1), somarDias(hoje, -2)]) {
     await enfileirar(db(), {
@@ -202,4 +239,60 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
       payload: { contaId: conta.id, dia },
     });
   }
+}
+
+/** Versão da carga inicial da Shopee (subir força recarregar o histórico uma vez). */
+const VERSAO_CARGA_SHOPEE = 1;
+
+/**
+ * Tarefas da Shopee: carga inicial de 91 dias por data de criação (janelas de 13 dias),
+ * pedidos alterados nas últimas 3 h a cada 15 min e nas últimas 48 h a cada 6 h.
+ */
+export async function agendarContaShopee(conta: typeof contasCanal.$inferSelect) {
+  const agora = new Date();
+  const hoje = diaLocal(agora);
+  const bloco = `${hoje}b${Math.floor(agora.getUTCHours() / 6)}`;
+  const bloco15 = Math.floor(agora.getTime() / (15 * 60e3));
+  const base = { clienteId: conta.clienteId, tipo: "shopee.pedidos" };
+
+  const v = `v${VERSAO_CARGA_SHOPEE}`;
+  for (let fim = 0; fim < DIAS_CARGA_INICIAL; fim += DIAS_POR_JANELA) {
+    const ate = new Date(agora.getTime() - fim * 864e5);
+    const de = new Date(
+      agora.getTime() - Math.min(fim + DIAS_POR_JANELA, DIAS_CARGA_INICIAL) * 864e5,
+    );
+    await enfileirar(db(), {
+      ...base,
+      chaveUnica: `shopee.pedidos:${conta.id}:carga:${v}:${fim}`,
+      payload: {
+        contaId: conta.id,
+        campo: "create_time",
+        de: de.toISOString(),
+        ate: ate.toISOString(),
+        conferencia: `shopee.pedidos.carga.${String(fim).padStart(2, "0")}`,
+      },
+    });
+  }
+  await enfileirar(db(), {
+    ...base,
+    chaveUnica: `shopee.pedidos:${conta.id}:q${bloco15}`,
+    payload: {
+      contaId: conta.id,
+      campo: "update_time",
+      de: new Date(agora.getTime() - 3 * 3600e3).toISOString(),
+      ate: agora.toISOString(),
+      conferencia: `shopee.pedidos.recentes.${hoje}`,
+    },
+  });
+  await enfileirar(db(), {
+    ...base,
+    chaveUnica: `shopee.pedidos:${conta.id}:${bloco}`,
+    payload: {
+      contaId: conta.id,
+      campo: "update_time",
+      de: new Date(agora.getTime() - 2 * 864e5).toISOString(),
+      ate: agora.toISOString(),
+      conferencia: `shopee.pedidos.${bloco}`,
+    },
+  });
 }
