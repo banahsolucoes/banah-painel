@@ -5,10 +5,13 @@ export function Navegacao({
   clienteId,
   nome,
   atual,
+  admin = true,
 }: {
   clienteId: string;
   nome: string;
   atual: "vendas" | "estoque" | "precos" | "promocoes" | "custos";
+  /** Dono do cliente vê só Vendas e Estoque (as demais abas são da equipe BANAH). */
+  admin?: boolean;
 }) {
   const abas = [
     { id: "vendas", rotulo: "Vendas", href: `/clientes/${clienteId}/vendas` },
@@ -16,11 +19,11 @@ export function Navegacao({
     { id: "precos", rotulo: "Preços", href: `/clientes/${clienteId}/precos` },
     { id: "promocoes", rotulo: "Promoções", href: `/clientes/${clienteId}/promocoes` },
     { id: "custos", rotulo: "Custos", href: `/clientes/${clienteId}/custos` },
-  ] as const;
+  ].filter((a) => admin || a.id === "vendas" || a.id === "estoque");
   return (
     <nav className="navegacao">
       <Logo />
-      <a href="/">← Clientes</a>
+      {admin && <a href="/">← Clientes</a>}
       <strong>{nome}</strong>
       <div className="abas">
         {abas.map((a) => (

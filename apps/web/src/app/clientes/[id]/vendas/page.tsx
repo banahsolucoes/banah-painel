@@ -156,7 +156,12 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
 
   return (
     <main className="painel-visual">
-      <Navegacao clienteId={id} nome={d.nomeCliente} atual="vendas" />
+      <Navegacao
+        clienteId={id}
+        nome={d.nomeCliente}
+        atual="vendas"
+        admin={sessao.papel === "admin"}
+      />
 
       <div className="linha" style={{ alignItems: "center" }}>
         <div>

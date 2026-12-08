@@ -133,7 +133,12 @@ export default async function Estoque({
 
   return (
     <main style={{ maxWidth: 1200 }}>
-      <Navegacao clienteId={id} nome={d.cliente.nome} atual="estoque" />
+      <Navegacao
+        clienteId={id}
+        nome={d.cliente.nome}
+        atual="estoque"
+        admin={sessao.papel === "admin"}
+      />
       <h1>Estoque e previsão 60 dias</h1>
       <p className="suave">
         {d.ultimaFoto

@@ -1,8 +1,8 @@
 "use server";
 
-import { clientes, contasCanal, db } from "@banah/db";
+import { clientes, contasCanal, db, usuarios } from "@banah/db";
 import { opcional } from "@banah/shared";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin } from "@/lib/sessao";
@@ -67,4 +67,51 @@ export async function sair() {
   const supabase = await supabaseServidor();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+function acessosDo(config: unknown): string[] {
+  const a = (config as { acessos?: unknown } | null)?.acessos;
+  return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** Libera o painel do cliente (só leitura) para um e-mail, ex.: o dono da empresa. */
+export async function liberarAcesso(form: FormData) {
+  await exigirAdmin();
+  const clienteId = String(form.get("clienteId") ?? "");
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) voltarCom("E-mail inválido.");
+  const cliente = await db().query.clientes.findFirst({ where: eq(clientes.id, clienteId) });
+  if (!cliente) voltarCom("Cliente não encontrado.");
+
+  const acessos = [...new Set([...acessosDo(cliente.config), email])];
+  await db()
+    .update(clientes)
+    .set({ config: { ...(cliente.config as object), acessos }, atualizadoEm: new Date() })
+    .where(eq(clientes.id, clienteId));
+  // Se a pessoa já entrou alguma vez, liga agora mesmo.
+  await db()
+    .update(usuarios)
+    .set({ clienteId })
+    .where(and(eq(usuarios.email, email), eq(usuarios.papel, "dono")));
+  voltarCom(`Acesso liberado para ${email}.`);
+}
+
+export async function removerAcesso(form: FormData) {
+  await exigirAdmin();
+  const clienteId = String(form.get("clienteId") ?? "");
+  const email = String(form.get("email") ?? "").toLowerCase();
+  const cliente = await db().query.clientes.findFirst({ where: eq(clientes.id, clienteId) });
+  if (!cliente) voltarCom("Cliente não encontrado.");
+  const acessos = acessosDo(cliente.config).filter((e) => e !== email);
+  await db()
+    .update(clientes)
+    .set({ config: { ...(cliente.config as object), acessos }, atualizadoEm: new Date() })
+    .where(eq(clientes.id, clienteId));
+  await db()
+    .update(usuarios)
+    .set({ clienteId: null })
+    .where(and(eq(usuarios.email, email), eq(usuarios.clienteId, clienteId)));
+  voltarCom(`Acesso removido de ${email}.`);
 }

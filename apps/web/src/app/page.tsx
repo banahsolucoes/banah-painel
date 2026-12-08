@@ -4,7 +4,7 @@ import { asc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { shopeeConfigurada } from "@/lib/config";
 import { sessaoAtual } from "@/lib/sessao";
-import { criarCliente, excluirCliente, sair } from "./actions";
+import { criarCliente, excluirCliente, liberarAcesso, removerAcesso, sair } from "./actions";
 import { BotaoEnviar } from "./botao-enviar";
 import { Logo } from "./logo";
 
@@ -15,6 +15,11 @@ const ROTULO_STATUS = {
   erro: "token com erro",
   revogada: "desconectada",
 } as const;
+function acessosDoCliente(config: unknown): string[] {
+  const a = (config as { acessos?: unknown } | null)?.acessos;
+  return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [];
+}
+
 const CLASSE_STATUS = { ativa: "ok", erro: "erro", revogada: "alerta" } as const;
 
 export default async function Inicio({
@@ -26,6 +31,8 @@ export default async function Inicio({
   if (!sessao) redirect("/login");
   const { msg } = await searchParams;
 
+  if (sessao.papel !== "admin" && sessao.clienteId)
+    redirect(`/clientes/${sessao.clienteId}/vendas`);
   if (sessao.papel !== "admin") {
     return (
       <main>
@@ -117,6 +124,26 @@ export default async function Inicio({
                 <span className={`selo ${CLASSE_STATUS[k.status]}`}>{ROTULO_STATUS[k.status]}</span>
               </p>
             ))}
+            <div className="acessos">
+              <span className="suave pequeno">Acesso do cliente (só visualização):</span>
+              {acessosDoCliente(c.config).map((e) => (
+                <form key={e} action={removerAcesso} className="acesso">
+                  <input type="hidden" name="clienteId" value={c.id} />
+                  <input type="hidden" name="email" value={e} />
+                  <span>{e}</span>
+                  <BotaoEnviar secundario enviando="…" confirmar={`Remover o acesso de ${e}?`}>
+                    ×
+                  </BotaoEnviar>
+                </form>
+              ))}
+              <form action={liberarAcesso} className="acesso">
+                <input type="hidden" name="clienteId" value={c.id} />
+                <input name="email" type="email" placeholder="email@empresa.com" required />
+                <BotaoEnviar secundario enviando="Liberando…">
+                  Liberar acesso
+                </BotaoEnviar>
+              </form>
+            </div>
             {doCliente.some((k) => k.ultimoErro) && (
               <p className="suave">
                 Último erro: {doCliente.find((k) => k.ultimoErro)?.ultimoErro}
