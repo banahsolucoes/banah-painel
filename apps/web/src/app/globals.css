@@ -837,28 +837,42 @@ select {
 
 /* Cada seção com um fundo próprio */
 .painel.tom-sku {
-  background: #eef7f9;
+  background: #eef8f1;
 }
 .painel.tom-dia {
-  background: #fff8e6;
+  background: #e8f5ec;
 }
 .painel.tom-modalidade {
-  background: #fdf0ec;
+  background: #e2f2e8;
 }
 .painel.tom-ads-fundo {
-  background: #f3effa;
+  background: #dcefe3;
 }
 @media (prefers-color-scheme: dark) {
   .painel.tom-sku {
-    background: #0d3640;
+    background: #0c332b;
   }
   .painel.tom-dia {
-    background: #2a2712;
+    background: #0e3a30;
   }
   .painel.tom-modalidade {
-    background: #2e1d19;
+    background: #104036;
   }
   .painel.tom-ads-fundo {
-    background: #221c33;
+    background: #12463b;
   }
+}
+
+/* Acesso do cliente ao painel */
+.acessos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.acesso {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
 }

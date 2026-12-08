@@ -95,7 +95,12 @@ export default async function Vendas({
 
   return (
     <main style={{ maxWidth: 1200 }}>
-      <Navegacao clienteId={id} nome={d.cliente.nome} atual="vendas" />
+      <Navegacao
+        clienteId={id}
+        nome={d.cliente.nome}
+        atual="vendas"
+        admin={sessao.papel === "admin"}
+      />
 
       <div className="linha">
         <h1>Vendas detalhado · {periodoTexto}</h1>
