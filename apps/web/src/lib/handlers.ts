@@ -256,7 +256,7 @@ export async function agendarConta(conta: typeof contasCanal.$inferSelect) {
 }
 
 /** Versão da carga inicial da Shopee (subir força recarregar o histórico uma vez). */
-const VERSAO_CARGA_SHOPEE = 2; // v2: modalidade (Full x normal) nos pedidos
+const VERSAO_CARGA_SHOPEE = 3; // v3: pago x nunca pago nos cancelados
 
 /**
  * Tarefas da Shopee: carga inicial de 91 dias por data de criação (janelas de 13 dias),

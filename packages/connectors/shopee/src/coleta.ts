@@ -26,16 +26,20 @@ type PedidoShopee = {
   create_time: number;
   update_time?: number;
   fulfillment_flag?: string;
+  pay_time?: number;
   item_list?: ItemShopee[];
 };
 
 /**
- * Status da Shopee no vocabulário do painel. Só "cancelled" e "invalid" ficam fora das vendas:
- * pedido ainda não pago (UNPAID) entra como "invalid" e passa a contar quando for pago.
+ * Status da Shopee no vocabulário do painel. "invalid" = nunca pago (fica fora das vendas);
+ * "cancelled" = pago e cancelado depois (conta como venda, igual à planilha).
  */
-export function statusDoPainel(statusShopee: string): string {
-  if (statusShopee === "CANCELLED" || statusShopee === "IN_CANCEL") return "cancelled";
+export function statusDoPainel(statusShopee: string, pago = true): string {
   if (statusShopee === "UNPAID") return "invalid";
+  if (statusShopee === "CANCELLED" || statusShopee === "IN_CANCEL") {
+    // Cancelado sem nunca ter sido pago não é venda (a planilha também ignora).
+    return pago ? "cancelled" : "invalid";
+  }
   return statusShopee.toLowerCase();
 }
 
@@ -126,7 +130,7 @@ export async function coletarPedidosShopee(
             clienteId: conta.clienteId,
             contaId: conta.id,
             orderId: p.order_sn,
-            status: statusDoPainel(p.order_status),
+            status: statusDoPainel(p.order_status, Boolean(p.pay_time)),
             totalCentavos: totalDoPedido(p),
             canalCriadoEm: new Date(p.create_time * 1000),
             canalAtualizadoEm: p.update_time ? new Date(p.update_time * 1000) : null,

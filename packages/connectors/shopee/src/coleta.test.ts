@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { statusDoPainel, totalDoPedido } from "./coleta";
 
 describe("coleta Shopee", () => {
-  it("só cancelado e não pago ficam fora das vendas", () => {
-    expect(statusDoPainel("CANCELLED")).toBe("cancelled");
-    expect(statusDoPainel("IN_CANCEL")).toBe("cancelled");
+  it("cancelado depois de pago é venda; nunca pago fica fora", () => {
+    expect(statusDoPainel("CANCELLED", true)).toBe("cancelled");
+    expect(statusDoPainel("IN_CANCEL", true)).toBe("cancelled");
+    expect(statusDoPainel("CANCELLED", false)).toBe("invalid");
     expect(statusDoPainel("UNPAID")).toBe("invalid");
     expect(statusDoPainel("READY_TO_SHIP")).toBe("ready_to_ship");
     expect(statusDoPainel("COMPLETED")).toBe("completed");
