@@ -138,6 +138,12 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         <MensagemDoDia clienteId={id} />
       </div>
 
+      {d.falhas.length > 0 && (
+        <div className="aviso" style={{ borderLeftColor: "var(--alerta)" }}>
+          Não carregou agora: {d.falhas.join(", ")}. Recarregue em alguns minutos.
+        </div>
+      )}
+
       <section className="blocos">
         <Bloco
           titulo={`Mercado Livre · Mês (${mesTexto})`}
