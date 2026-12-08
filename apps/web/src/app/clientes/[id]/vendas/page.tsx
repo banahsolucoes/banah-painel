@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
+import type { CSSProperties, ReactNode } from "react";
 import { Navegacao } from "@/app/clientes/[id]/navegacao";
 import { carregarDashboard } from "@/lib/dashboard";
 import { sessaoAtual } from "@/lib/sessao";
@@ -77,12 +79,6 @@ function Bloco({
           <div className="bloco-valor">{reaisInteiro(valorCentavos)}</div>
           <div className="bloco-pedidos">
             {pedidos} {pedidos === 1 ? "pedido" : "pedidos"}
-            {pedidos > 0 && (
-              <>
-                {" · "}
-                <strong>TM {reaisInteiro(Math.round(valorCentavos / pedidos))}</strong>
-              </>
-            )}
           </div>
           <div className="bloco-rodape">
             <div>
@@ -100,6 +96,36 @@ function Bloco({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Grupo de uma plataforma: logo, nome, participação no mês e os blocos Mês e Hoje. */
+function Plataforma({
+  nome,
+  logo,
+  cor,
+  participacao,
+  children,
+}: {
+  nome: string;
+  logo: string;
+  cor: string;
+  participacao: number | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="plataforma" style={{ "--cor-plataforma": cor } as CSSProperties}>
+      <header className="plataforma-topo">
+        <Image src={logo} alt="" className="plataforma-logo" width={40} height={40} />
+        <span className="plataforma-nome">{nome}</span>
+        {participacao !== null && (
+          <span className="plataforma-parte">
+            {participacao.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do mês
+          </span>
+        )}
+      </header>
+      <div className="plataforma-blocos">{children}</div>
     </div>
   );
 }
@@ -237,47 +263,61 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         </div>
       </section>
 
-      <section className="blocos">
-        <Bloco
-          titulo={`Mercado Livre · Mês (${mesTexto})`}
+      <section className="plataformas">
+        <Plataforma
+          nome="Mercado Livre"
+          logo="/logo-mercado-livre.png"
           cor={COR_ML}
-          textoEscuro
-          valorCentavos={d.mes.MELI.fatCentavos}
-          pedidos={d.mes.MELI.pedidos}
-          antesCentavos={d.mesAnterior.MELI.fatCentavos}
-          rotuloAntes="Mês anterior"
-        />
-        <Bloco
-          titulo={`Shopee · Mês (${mesTexto})`}
+          participacao={totalMes > 0 ? (d.mes.MELI.fatCentavos / totalMes) * 100 : null}
+        >
+          <Bloco
+            titulo={`Mês (${mesTexto})`}
+            cor={COR_ML}
+            textoEscuro
+            valorCentavos={d.mes.MELI.fatCentavos}
+            pedidos={d.mes.MELI.pedidos}
+            antesCentavos={d.mesAnterior.MELI.fatCentavos}
+            rotuloAntes="Mês anterior"
+          />
+          <Bloco
+            titulo="Hoje"
+            cor={COR_ML}
+            textoEscuro
+            valorCentavos={d.dia.MELI.fatCentavos}
+            pedidos={d.dia.MELI.pedidos}
+            antesCentavos={d.diaAnterior.MELI.fatCentavos}
+            rotuloAntes="Ontem até esta hora"
+          />
+        </Plataforma>
+        <Plataforma
+          nome="Shopee"
+          logo="/logo-shopee.png"
           cor={COR_SHOPEE}
-          valorCentavos={d.mes.SHOPEE.fatCentavos}
-          pedidos={d.mes.SHOPEE.pedidos}
-          antesCentavos={d.mesAnterior.SHOPEE.fatCentavos}
-          rotuloAntes="Mês anterior"
-          vazio={
-            d.mes.SHOPEE.pedidos + d.mesAnterior.SHOPEE.pedidos === 0 ? shopeeVazio : undefined
-          }
-        />
-        <Bloco
-          titulo="Mercado Livre · Hoje"
-          cor={COR_ML}
-          textoEscuro
-          valorCentavos={d.dia.MELI.fatCentavos}
-          pedidos={d.dia.MELI.pedidos}
-          antesCentavos={d.diaAnterior.MELI.fatCentavos}
-          rotuloAntes="Ontem até esta hora"
-        />
-        <Bloco
-          titulo="Shopee · Hoje"
-          cor={COR_SHOPEE}
-          valorCentavos={d.dia.SHOPEE.fatCentavos}
-          pedidos={d.dia.SHOPEE.pedidos}
-          antesCentavos={d.diaAnterior.SHOPEE.fatCentavos}
-          rotuloAntes="Ontem até esta hora"
-          vazio={
-            d.dia.SHOPEE.pedidos + d.diaAnterior.SHOPEE.pedidos === 0 ? shopeeVazio : undefined
-          }
-        />
+          participacao={totalMes > 0 ? (d.mes.SHOPEE.fatCentavos / totalMes) * 100 : null}
+        >
+          <Bloco
+            titulo={`Mês (${mesTexto})`}
+            cor={COR_SHOPEE}
+            valorCentavos={d.mes.SHOPEE.fatCentavos}
+            pedidos={d.mes.SHOPEE.pedidos}
+            antesCentavos={d.mesAnterior.SHOPEE.fatCentavos}
+            rotuloAntes="Mês anterior"
+            vazio={
+              d.mes.SHOPEE.pedidos + d.mesAnterior.SHOPEE.pedidos === 0 ? shopeeVazio : undefined
+            }
+          />
+          <Bloco
+            titulo="Hoje"
+            cor={COR_SHOPEE}
+            valorCentavos={d.dia.SHOPEE.fatCentavos}
+            pedidos={d.dia.SHOPEE.pedidos}
+            antesCentavos={d.diaAnterior.SHOPEE.fatCentavos}
+            rotuloAntes="Ontem até esta hora"
+            vazio={
+              d.dia.SHOPEE.pedidos + d.diaAnterior.SHOPEE.pedidos === 0 ? shopeeVazio : undefined
+            }
+          />
+        </Plataforma>
       </section>
 
       <section className="grade-2">

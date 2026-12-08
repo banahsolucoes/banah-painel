@@ -975,3 +975,66 @@ select {
 .bloco-pedidos strong {
   font-weight: 800;
 }
+
+/* ---------- Blocos separados por plataforma ---------- */
+.plataformas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0 18px;
+}
+@media (max-width: 900px) {
+  .plataformas {
+    grid-template-columns: 1fr;
+  }
+}
+.plataforma {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-top: 4px solid var(--cor-plataforma);
+  border-radius: 16px;
+  padding: 14px 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+.plataforma-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+.plataforma-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.18));
+}
+.plataforma-nome {
+  font-family: var(--font-display, "Archivo"), system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+}
+.plataforma-parte {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--cor-plataforma);
+  border: 1px solid var(--cor-plataforma);
+  white-space: nowrap;
+}
+.plataforma-blocos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .plataforma-blocos {
+    grid-template-columns: 1fr;
+  }
+}
+.plataforma .bloco {
+  min-height: 170px;
+  box-shadow: none;
+}
