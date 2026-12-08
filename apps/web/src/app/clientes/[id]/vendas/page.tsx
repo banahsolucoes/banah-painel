@@ -123,6 +123,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
   if (sessao.papel !== "admin" && sessao.clienteId !== id) notFound();
 
   const d = await carregarDashboard(id);
+  const admin = sessao.papel === "admin";
 
   const shopeeVazio = d.shopeeConectada ? "Coleta de vendas em breve" : "Shopee não conectada";
   const mesTexto = d.temMes ? `01 a ${dataBr(d.ontem).slice(0, 5)}` : "começa amanhã";
@@ -175,11 +176,16 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         <div>
           <h1 style={{ margin: 0 }}>Vendas</h1>
           <p className="suave pequeno" style={{ margin: 0 }}>
-            Hoje {dataBr(d.hoje)}, até as {d.horaAgora} · mês até ontem (D-1) ·{" "}
-            <a href={`/clientes/${id}/vendas/detalhe`}>ver detalhado</a>
+            Hoje {dataBr(d.hoje)}, até as {d.horaAgora} · mês até ontem (D-1)
+            {admin && (
+              <>
+                {" · "}
+                <a href={`/clientes/${id}/vendas/detalhe`}>ver detalhado</a>
+              </>
+            )}
           </p>
         </div>
-        <MensagemDoDia clienteId={id} />
+        {admin && <MensagemDoDia clienteId={id} />}
       </div>
 
       {d.falhas.length > 0 && (

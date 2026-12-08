@@ -120,7 +120,8 @@ export default async function Estoque({
   const filtro = f && f in ROTULO ? (f as StatusEstoque) : undefined;
   const col = o && o in COLUNAS ? (o as Coluna) : undefined;
   const dir = dirParam === "asc" ? "asc" : "desc";
-  if (sessao.papel !== "admin" && sessao.clienteId !== id) notFound();
+  // Dono do cliente vê só o painel visual de Vendas.
+  if (sessao.papel !== "admin") notFound();
 
   const d = await carregarEstoque(id);
   if (!d) notFound();

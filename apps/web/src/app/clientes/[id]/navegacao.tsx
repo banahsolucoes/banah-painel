@@ -10,7 +10,7 @@ export function Navegacao({
   clienteId: string;
   nome: string;
   atual: "vendas" | "estoque" | "precos" | "promocoes" | "custos";
-  /** Dono do cliente vê só Vendas e Estoque (as demais abas são da equipe BANAH). */
+  /** Dono do cliente vê só a aba Vendas (as demais são da equipe BANAH). */
   admin?: boolean;
 }) {
   const abas = [
@@ -19,7 +19,7 @@ export function Navegacao({
     { id: "precos", rotulo: "Preços", href: `/clientes/${clienteId}/precos` },
     { id: "promocoes", rotulo: "Promoções", href: `/clientes/${clienteId}/promocoes` },
     { id: "custos", rotulo: "Custos", href: `/clientes/${clienteId}/custos` },
-  ].filter((a) => admin || a.id === "vendas" || a.id === "estoque");
+  ].filter((a) => admin || a.id === "vendas");
   return (
     <nav className="navegacao">
       <Logo />

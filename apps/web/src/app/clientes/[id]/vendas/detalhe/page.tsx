@@ -74,7 +74,8 @@ export default async function Vendas({
   if (!sessao) redirect("/login");
   const { id } = await params;
   const { p, msg } = await searchParams;
-  if (sessao.papel !== "admin" && sessao.clienteId !== id) notFound();
+  // Dono do cliente vê só o painel visual de Vendas.
+  if (sessao.papel !== "admin") notFound();
 
   const periodo: Periodo = p && p in PERIODOS ? (p as Periodo) : "hoje";
   const d = await carregarVendas(id, periodo);
