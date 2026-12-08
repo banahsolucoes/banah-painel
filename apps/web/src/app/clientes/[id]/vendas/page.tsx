@@ -234,7 +234,8 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         />
         <Bloco
           titulo="Mercado Livre · Hoje"
-          cor="#0e7c8f"
+          cor={COR_ML}
+          textoEscuro
           valorCentavos={d.dia.MELI.fatCentavos}
           pedidos={d.dia.MELI.pedidos}
           antesCentavos={d.diaAnterior.MELI.fatCentavos}
@@ -242,7 +243,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
         />
         <Bloco
           titulo="Shopee · Hoje"
-          cor="#0a5a68"
+          cor={COR_SHOPEE}
           valorCentavos={d.dia.SHOPEE.fatCentavos}
           pedidos={d.dia.SHOPEE.pedidos}
           antesCentavos={d.diaAnterior.SHOPEE.fatCentavos}

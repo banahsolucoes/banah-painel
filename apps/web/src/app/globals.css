@@ -914,3 +914,55 @@ select {
   font-weight: 700;
   fill: var(--texto);
 }
+
+/* Ajustes de leitura no painel de vendas */
+.painel-visual h2 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 17px;
+  color: var(--texto);
+}
+/* Números grandes com dígitos proporcionais: sem o espaço largo do "1" */
+.painel-visual .bloco-valor,
+.painel-visual .resumo-valor,
+.painel-visual .kpi-valor,
+.painel-visual .modalidade-valor,
+.painel-visual .rosca-centro {
+  font-variant-numeric: proportional-nums;
+  letter-spacing: -0.01em;
+}
+/* Rosca e legenda centralizadas no quadro */
+.rosca {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+/* Resumo do mês: cada coluna com o seu fundo (tons de verde) */
+.resumo-mes {
+  background: none;
+  padding: 0;
+  gap: 12px;
+}
+.resumo-mes > div {
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+.resumo-mes > div + div {
+  border-left: none;
+  padding-left: 20px;
+}
+.resumo-mes > div:nth-child(1) {
+  background: #0a5a68;
+}
+.resumo-mes > div:nth-child(2) {
+  background: #1f7a4a;
+}
+.resumo-mes > div:nth-child(3) {
+  background: #2f6b5a;
+}
+@media (prefers-color-scheme: dark) {
+  .resumo-mes {
+    background: none;
+  }
+}
