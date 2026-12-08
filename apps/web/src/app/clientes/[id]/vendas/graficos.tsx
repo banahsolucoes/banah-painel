@@ -144,6 +144,41 @@ export function BarrasPorDia({
             </g>
           );
         })}
+        {dias.map((d, i) => {
+          const x = i * passo + (passo - larg) / 2;
+          const topoBarra = base - ((totais[i] ?? 0) / max) * (base - topo);
+          const rotuloX = Math.min(W - 40, Math.max(40, x + larg / 2));
+          return (
+            <g key={`h${d}`} className="coluna">
+              <rect x={i * passo} y={0} width={passo} height={base} className="coluna-area" />
+              <g className="coluna-rotulo">
+                <rect
+                  x={rotuloX - 40}
+                  y={Math.max(0, topoBarra - 34)}
+                  width="80"
+                  height="28"
+                  rx="6"
+                />
+                <text
+                  x={rotuloX}
+                  y={Math.max(0, topoBarra - 34) + 12}
+                  textAnchor="middle"
+                  className="rotulo-dia"
+                >
+                  {diaMes(d)}
+                </text>
+                <text
+                  x={rotuloX}
+                  y={Math.max(0, topoBarra - 34) + 24}
+                  textAnchor="middle"
+                  className="rotulo-valor"
+                >
+                  {reaisCurto(totais[i] ?? 0)}
+                </text>
+              </g>
+            </g>
+          );
+        })}
       </svg>
       <div className="legenda-linha">
         {series.map((s) => (
@@ -184,6 +219,7 @@ export function AdsPorDia({ dados }: { dados: { dia: string; custo: number; rece
             className="grade"
           />
         ))}
+        <path d={linha} fill="none" stroke="var(--destaque)" strokeWidth="2.5" />
         {dados.map((d, i) => {
           const h = (d.custo / maxC) * (base - topo);
           const x = i * passo + (passo - larg) / 2;
@@ -209,7 +245,29 @@ export function AdsPorDia({ dados }: { dados: { dia: string; custo: number; rece
             </g>
           );
         })}
-        <path d={linha} fill="none" stroke="var(--destaque)" strokeWidth="2.5" />
+        {dados.map((d, i) => {
+          const h = (d.custo / maxC) * (base - topo);
+          const x = i * passo + (passo - larg) / 2;
+          const rotuloX = Math.min(W - 60, Math.max(60, x + larg / 2));
+          const rotuloY = Math.max(0, Math.min(base - h, yR(d.receita)) - 46);
+          return (
+            <g key={`h${d.dia}`} className="coluna">
+              <rect x={i * passo} y={0} width={passo} height={base} className="coluna-area" />
+              <g className="coluna-rotulo">
+                <rect x={rotuloX - 60} y={rotuloY} width="120" height="40" rx="6" />
+                <text x={rotuloX} y={rotuloY + 12} textAnchor="middle" className="rotulo-dia">
+                  {diaMes(d.dia)}
+                </text>
+                <text x={rotuloX} y={rotuloY + 24} textAnchor="middle" className="rotulo-valor">
+                  {`Investido ${reaisCurto(d.custo)}`}
+                </text>
+                <text x={rotuloX} y={rotuloY + 35} textAnchor="middle" className="rotulo-valor">
+                  {`Receita ${reaisCurto(d.receita)}`}
+                </text>
+              </g>
+            </g>
+          );
+        })}
       </svg>
       <div className="legenda-linha">
         <span>
