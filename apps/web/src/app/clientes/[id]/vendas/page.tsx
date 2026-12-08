@@ -136,7 +136,8 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
   const unidadesMes = d.topSkus.reduce((s, t) => s + t.unidades, 0);
   const fatias = [
     ...top6.map((t) => ({
-      rotulo: `${t.sku} · ${curto(t.titulo ?? "", 34)}`,
+      rotulo: curto(t.titulo || t.sku, 48),
+      sub: t.titulo ? `SKU ${t.sku}` : undefined,
       valor: t.unidades,
       detalhe: `${t.unidades} un.`,
     })),
@@ -262,7 +263,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
           )}
         </div>
         <div className="painel tom-dia">
-          <h2>Vendas por dia · últimos 30 dias</h2>
+          <h2>Vendas por dia · últimos 10 dias</h2>
           <BarrasPorDia
             dias={d.serie.map((s) => s.dia)}
             series={[
