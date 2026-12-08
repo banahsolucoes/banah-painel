@@ -837,29 +837,29 @@ select {
 
 /* Cada seção com um fundo próprio */
 .painel.tom-sku {
-  background: #eef8f1;
+  background: #eef6f7;
 }
 .painel.tom-dia {
-  background: #e8f5ec;
+  background: #e9f3f4;
 }
 .painel.tom-modalidade {
-  background: #e2f2e8;
+  background: #e4f0f2;
 }
 .painel.tom-ads-fundo {
-  background: #dcefe3;
+  background: #dfedef;
 }
 @media (prefers-color-scheme: dark) {
   .painel.tom-sku {
-    background: #0c332b;
+    background: #0c2f36;
   }
   .painel.tom-dia {
-    background: #0e3a30;
+    background: #0e333b;
   }
   .painel.tom-modalidade {
-    background: #104036;
+    background: #0f3740;
   }
   .painel.tom-ads-fundo {
-    background: #12463b;
+    background: #113b44;
   }
 }
 
