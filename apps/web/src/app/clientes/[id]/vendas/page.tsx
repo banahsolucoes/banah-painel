@@ -59,6 +59,7 @@ function Bloco({
   rotuloAntes,
   vazio,
   canceladoCentavos,
+  aoVivo = false,
 }: {
   titulo: string;
   cor: string;
@@ -70,11 +71,18 @@ function Bloco({
   vazio?: string;
   /** Valor pago e cancelado depois: mostrado só como % do valor do bloco. */
   canceladoCentavos?: number;
+  /** Bloco de hoje: versão vazada (borda e valor na cor da plataforma) com selo "ao vivo". */
+  aoVivo?: boolean;
 }) {
   const v = variacao(valorCentavos, antesCentavos);
+  const classe = aoVivo ? "bloco ao-vivo" : `bloco ${textoEscuro ? "escuro" : ""}`;
+  const estilo = aoVivo ? ({ "--cor-bloco": cor } as CSSProperties) : { background: cor };
   return (
-    <div className={`bloco ${textoEscuro ? "escuro" : ""}`} style={{ background: cor }}>
-      <div className="bloco-titulo">{titulo}</div>
+    <div className={classe} style={estilo}>
+      <div className="bloco-titulo">
+        {titulo}
+        {aoVivo && <span className="selo-ao-vivo">ao vivo</span>}
+      </div>
       {vazio ? (
         <div className="bloco-vazio">{vazio}</div>
       ) : (
@@ -293,7 +301,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
           <Bloco
             titulo="Hoje"
             cor={COR_ML}
-            textoEscuro
+            aoVivo
             valorCentavos={d.dia.MELI.fatCentavos}
             pedidos={d.dia.MELI.pedidos}
             antesCentavos={d.diaAnterior.MELI.fatCentavos}
@@ -321,6 +329,7 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
           <Bloco
             titulo="Hoje"
             cor={COR_SHOPEE}
+            aoVivo
             valorCentavos={d.dia.SHOPEE.fatCentavos}
             pedidos={d.dia.SHOPEE.pedidos}
             antesCentavos={d.diaAnterior.SHOPEE.fatCentavos}
