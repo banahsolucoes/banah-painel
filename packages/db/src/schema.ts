@@ -112,6 +112,16 @@ export const jobs = pgTable(
   ],
 );
 
+/**
+ * Travas com prazo (lease). Quem pega a trava grava até quando ela vale; se o processo
+ * morrer sem soltar, ela expira sozinha. Usada para nunca rodar duas rodadas do cron juntas.
+ */
+export const travas = pgTable("travas", {
+  nome: text("nome").primaryKey(),
+  dono: text("dono").notNull(),
+  ate: timestamp("ate", { withTimezone: true }).notNull(),
+});
+
 export const coletas = pgTable(
   "coletas",
   {

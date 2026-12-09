@@ -1,6 +1,6 @@
 import { type Db, jobs } from "@banah/db";
 import { log } from "@banah/shared";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { proximaEspera, RESERVA_EXPIRA_MIN } from "./backoff";
 
 export * from "./backoff";
@@ -54,7 +54,19 @@ export async function enfileirar(
  * execuções simultâneas nunca peguem a mesma tarefa. Também recupera tarefas
  * presas em "executando" por uma execução que morreu.
  */
-export async function reservar(db: Db, limite: number): Promise<Job[]> {
+export async function reservar(
+  db: Db,
+  limite: number,
+  /** Padrões (LIKE) de chave_unica que passam na frente da fila, em ordem. */
+  prioridade: string[] = [],
+): Promise<Job[]> {
+  const ordem: SQL =
+    prioridade.length > 0
+      ? sql`case ${sql.join(
+          prioridade.map((p, i) => sql`when chave_unica like ${p} then ${i}`),
+          sql` `,
+        )} else ${prioridade.length} end, executar_em`
+      : sql`executar_em`;
   const linhas = await db.execute(sql`
     update jobs set status = 'executando', reservado_em = now(),
       tentativas = tentativas + 1, atualizado_em = now()
@@ -62,7 +74,7 @@ export async function reservar(db: Db, limite: number): Promise<Job[]> {
       select id from jobs
       where (status = 'pendente' and executar_em <= now())
          or (status = 'executando' and reservado_em < now() - make_interval(mins => ${RESERVA_EXPIRA_MIN}))
-      order by executar_em
+      order by ${ordem}
       limit ${limite}
       for update skip locked
     )
@@ -100,11 +112,18 @@ async function registrarFalha(db: Db, job: Job, erro: unknown) {
 export async function executarLote(
   db: Db,
   handlers: Record<string, Handler>,
-  opcoes: { limite?: number; tempoMaxMs?: number } = {},
+  opcoes: {
+    limite?: number;
+    tempoMaxMs?: number;
+    /** Tempo máximo de uma tarefa; passou disso, vai para nova tentativa e a rodada segue. */
+    tempoTarefaMs?: number;
+    prioridade?: string[];
+  } = {},
 ) {
   const inicio = Date.now();
   const tempoMax = opcoes.tempoMaxMs ?? 240_000;
-  const reservadas = await reservar(db, opcoes.limite ?? 10);
+  const tempoTarefa = opcoes.tempoTarefaMs ?? 90_000;
+  const reservadas = await reservar(db, opcoes.limite ?? 10, opcoes.prioridade);
   const resultado = { reservadas: reservadas.length, ok: 0, erro: 0, adiadas: 0 };
 
   for (const job of reservadas) {
@@ -118,7 +137,16 @@ export async function executarLote(
     const handler = handlers[job.tipo];
     try {
       if (!handler) throw new Error(`Nenhum handler para o tipo de tarefa "${job.tipo}"`);
-      await handler(job);
+      let relogio: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        handler(job),
+        new Promise<never>((_, rejeitar) => {
+          relogio = setTimeout(
+            () => rejeitar(new Error(`tarefa passou de ${tempoTarefa / 1000}s`)),
+            tempoTarefa,
+          );
+        }),
+      ]).finally(() => clearTimeout(relogio));
       await concluir(db, job.id);
       resultado.ok++;
     } catch (erro) {
@@ -127,4 +155,23 @@ export async function executarLote(
     }
   }
   return resultado;
+}
+
+/**
+ * Pega uma trava com prazo. Devolve true se conseguiu. Trava vencida (processo que morreu)
+ * é tomada na hora; trava válida de outro dono, não.
+ */
+export async function pegarTrava(db: Db, nome: string, dono: string, validadeMs: number) {
+  const linhas = (await db.execute(sql`
+    insert into travas (nome, dono, ate)
+    values (${nome}, ${dono}, now() + make_interval(secs => ${validadeMs / 1000}))
+    on conflict (nome) do update set dono = excluded.dono, ate = excluded.ate
+      where travas.ate < now()
+    returning dono
+  `)) as unknown as { dono: string }[];
+  return linhas[0]?.dono === dono;
+}
+
+export async function soltarTrava(db: Db, nome: string, dono: string) {
+  await db.execute(sql`delete from travas where nome = ${nome} and dono = ${dono}`);
 }
