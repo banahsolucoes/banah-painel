@@ -5,6 +5,7 @@ import { Navegacao } from "@/app/clientes/[id]/navegacao";
 import { carregarDashboard } from "@/lib/dashboard";
 import { sessaoAtual } from "@/lib/sessao";
 import { curto } from "@/lib/texto";
+import { AtualizacaoAutomatica } from "./atualizacao-automatica";
 import { BarrasPorDia, Rosca } from "./graficos";
 import { MensagemDoDia } from "./mensagem-do-dia";
 
@@ -235,7 +236,10 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
             )}
           </p>
         </div>
-        {admin && <MensagemDoDia clienteId={id} />}
+        <div className="linha">
+          <AtualizacaoAutomatica />
+          {admin && <MensagemDoDia clienteId={id} />}
+        </div>
       </div>
 
       {d.falhas.length > 0 && (
