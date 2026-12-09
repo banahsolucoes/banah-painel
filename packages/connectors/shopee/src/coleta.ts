@@ -117,7 +117,7 @@ export async function coletarPedidosShopee(
         "/api/v2/order/get_order_detail",
         {
           order_sn_list: sns.slice(i, i + 50).join(","),
-          response_optional_fields: "item_list,fulfillment_flag",
+          response_optional_fields: "item_list,fulfillment_flag,pay_time",
         },
       );
       const lote = r.response?.order_list ?? [];
