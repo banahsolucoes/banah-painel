@@ -25,3 +25,11 @@ describe("coleta Shopee", () => {
     ).toBe(7530);
   });
 });
+
+describe("campos pedidos à Shopee", () => {
+  it("o detalhe do pedido pede o pay_time (sem ele todo cancelado vira nunca pago)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fonte = readFileSync(new URL("./coleta.ts", import.meta.url), "utf8");
+    expect(fonte).toMatch(/response_optional_fields: "[^"]*pay_time/);
+  });
+});
