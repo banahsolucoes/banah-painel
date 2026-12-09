@@ -229,6 +229,8 @@ export default async function Vendas({ params }: { params: Promise<{ id: string 
               <>
                 {" · "}
                 <a href={`/clientes/${id}/vendas/detalhe`}>ver detalhado</a>
+                {" · "}
+                <a href={`/clientes/${id}/vendas/conferencia`}>conferência</a>
               </>
             )}
           </p>
