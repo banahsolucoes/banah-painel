@@ -445,9 +445,9 @@ export async function coletarFretes(db: Db, conta: Conta, token: string, limite 
 
 /**
  * Classifica a modalidade de envio (Full, Agência, Flex...) dos pedidos dos últimos 62 dias
- * que ainda não têm. Uma chamada por envio, 8 por vez, no máximo `limite` por rodada.
+ * que ainda não têm. Uma chamada por envio, 4 por vez, no máximo `limite` por rodada.
  */
-export async function coletarLogisticas(db: Db, conta: Conta, token: string, limite = 160) {
+export async function coletarLogisticas(db: Db, conta: Conta, token: string, limite = 60) {
   const desde = diaLocal(new Date(Date.now() - 62 * 864e5));
   // Pedido sem envio (retirada, a combinar) não tem o que consultar.
   await db
@@ -477,9 +477,9 @@ export async function coletarLogisticas(db: Db, conta: Conta, token: string, lim
     .limit(limite);
 
   let gravados = 0;
-  for (let i = 0; i < pendentes.length; i += 8) {
+  for (let i = 0; i < pendentes.length; i += 4) {
     await Promise.all(
-      pendentes.slice(i, i + 8).map(async ({ shippingId }) => {
+      pendentes.slice(i, i + 4).map(async ({ shippingId }) => {
         if (!shippingId) return;
         let tipo: string;
         try {

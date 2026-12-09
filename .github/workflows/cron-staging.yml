@@ -1,9 +1,9 @@
 name: Cron staging
 
-# O Vercel Cron só dispara em produção. No staging, o GitHub chama o executor.
+# O Vercel Cron só dispara em produção. No staging, quem chama o executor a cada 5 min
+# é o cron-job.org; este workflow fica só para disparo manual (o agendamento do GitHub
+# atrasava horas e se sobrepunha às rodadas).
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 jobs:
