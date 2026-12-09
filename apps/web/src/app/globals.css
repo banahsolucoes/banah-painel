@@ -1103,3 +1103,48 @@ select {
   font-weight: 600;
   fill: var(--fundo);
 }
+
+/* Selo "Ao vivo" da página Vendas: atualização automática a cada 30 s */
+.status-ao-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, var(--cartao));
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.status-ao-vivo .estado {
+  color: var(--ok);
+}
+.status-ao-vivo .quando {
+  color: var(--suave);
+  font-size: 12px;
+}
+.status-ao-vivo .ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: pulsar 1.6s ease-in-out infinite;
+}
+.status-ao-vivo.pausado {
+  border-color: var(--borda);
+  background: var(--cartao);
+}
+.status-ao-vivo.pausado .estado {
+  color: var(--suave);
+}
+.status-ao-vivo.pausado .ponto {
+  background: var(--suave);
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-ao-vivo .ponto {
+    animation: none;
+  }
+}
