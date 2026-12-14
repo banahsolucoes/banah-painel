@@ -1,5 +1,5 @@
 import { acoes, anuncios, clientes, db } from "@banah/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { BotaoEnviar } from "@/app/botao-enviar";
 import { Navegacao } from "@/app/clientes/[id]/navegacao";
@@ -8,6 +8,14 @@ import { curto } from "@/lib/texto";
 import { salvarEstoque } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+/** Situação do anúncio no ML. Fechado (closed) não aparece na tela. */
+const SITUACAO: Record<string, { rotulo: string; classe: string }> = {
+  active: { rotulo: "Ativo", classe: "ok" },
+  paused: { rotulo: "Inativo", classe: "neutro" },
+  under_review: { rotulo: "Em revisão", classe: "alerta" },
+  inactive: { rotulo: "Inativo", classe: "neutro" },
+};
 
 const n0 = (v: number | null | undefined) =>
   v === null || v === undefined ? "—" : v.toLocaleString("pt-BR");
@@ -33,7 +41,7 @@ export default async function EstoqueProprio({
     await db()
       .select()
       .from(anuncios)
-      .where(and(eq(anuncios.clienteId, id), eq(anuncios.status, "active")))
+      .where(and(eq(anuncios.clienteId, id), ne(anuncios.status, "closed")))
   )
     .filter(
       (a) =>
@@ -96,6 +104,7 @@ export default async function EstoqueProprio({
           <thead>
             <tr>
               <th>Produto (SKU)</th>
+              <th>Situação</th>
               <th>Envio</th>
               <th className="num">Estoque Full</th>
               <th className="num">Estoque próprio</th>
@@ -105,8 +114,8 @@ export default async function EstoqueProprio({
           <tbody>
             {lista.length === 0 && (
               <tr>
-                <td colSpan={5} className="suave">
-                  Nenhum anúncio ativo encontrado.
+                <td colSpan={6} className="suave">
+                  Nenhum anúncio encontrado.
                 </td>
               </tr>
             )}
@@ -128,6 +137,11 @@ export default async function EstoqueProprio({
                       {a.sku ? `SKU ${a.sku} · ` : ""}
                       {a.itemId}
                     </div>
+                  </td>
+                  <td>
+                    <span className={`selo ${(SITUACAO[a.status] ?? { classe: "neutro" }).classe}`}>
+                      {(SITUACAO[a.status] ?? { rotulo: a.status }).rotulo}
+                    </span>
                   </td>
                   <td>{a.logistica === "fulfillment" ? "Full" : "Próprio"}</td>
                   <td className="num">{n0(e?.full)}</td>
