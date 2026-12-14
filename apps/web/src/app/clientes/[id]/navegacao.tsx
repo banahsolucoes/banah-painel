@@ -1,6 +1,6 @@
 import { Logo } from "@/app/logo";
 
-/** Abas de um cliente: Vendas · Estoque · Preços · Custos. */
+/** Abas de um cliente: Vendas · Estoque · Ajustar estoque · Preços · Promoções · Custos. */
 export function Navegacao({
   clienteId,
   nome,
@@ -9,13 +9,18 @@ export function Navegacao({
 }: {
   clienteId: string;
   nome: string;
-  atual: "vendas" | "estoque" | "precos" | "promocoes" | "custos";
+  atual: "vendas" | "estoque" | "estoque-proprio" | "precos" | "promocoes" | "custos";
   /** Dono do cliente vê só a aba Vendas (as demais são da equipe BANAH). */
   admin?: boolean;
 }) {
   const abas = [
     { id: "vendas", rotulo: "Vendas", href: `/clientes/${clienteId}/vendas` },
     { id: "estoque", rotulo: "Estoque e previsão", href: `/clientes/${clienteId}/estoque` },
+    {
+      id: "estoque-proprio",
+      rotulo: "Ajustar estoque",
+      href: `/clientes/${clienteId}/estoque-proprio`,
+    },
     { id: "precos", rotulo: "Preços", href: `/clientes/${clienteId}/precos` },
     { id: "promocoes", rotulo: "Promoções", href: `/clientes/${clienteId}/promocoes` },
     { id: "custos", rotulo: "Custos", href: `/clientes/${clienteId}/custos` },
