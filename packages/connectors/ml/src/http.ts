@@ -5,7 +5,7 @@ export class MlErro extends Error {
   constructor(
     public status: number,
     public caminho: string,
-    corpo: string,
+    public corpo: string,
   ) {
     super(`ML ${status} em ${caminho}: ${corpo.slice(0, 300)}`);
   }
@@ -43,7 +43,8 @@ export async function mlGet<T>(
 }
 
 /**
- * Escrita na API do ML (PUT/POST). Repete só em 429 e 5xx; qualquer outro erro sobe
+ * Escrita na API do ML (PUT/POST). Repete só em 423 (anúncio travado por segundos), 429 e
+ * 5xx; qualquer outro erro sobe
  * com a mensagem do ML, para aparecer na tela como veio.
  */
 export async function mlEnviar<T>(
@@ -67,7 +68,7 @@ export async function mlEnviar<T>(
     });
     const texto = await res.text();
     if (res.ok) return (texto ? JSON.parse(texto) : {}) as T;
-    const repetivel = res.status === 429 || res.status >= 500;
+    const repetivel = res.status === 423 || res.status === 429 || res.status >= 500;
     if (!repetivel || tentativa >= 3) throw new MlErro(res.status, caminho, texto);
     await esperar(1000 * 2 ** tentativa);
   }
@@ -76,10 +77,15 @@ export async function mlEnviar<T>(
 /** Mensagem legível de um erro do ML (o corpo costuma ter message e cause[]). */
 export function mensagemDoErro(e: unknown): string {
   if (!(e instanceof MlErro)) return e instanceof Error ? e.message : String(e);
-  const bruto = e.message.replace(/^ML \d+ em [^:]+: /, "");
+  const bruto = e.corpo.slice(0, 300);
   try {
-    const j = JSON.parse(bruto) as { message?: string; cause?: { message?: string }[] };
-    const causas = (j.cause ?? []).map((c) => c.message).filter(Boolean);
+    const j = JSON.parse(e.corpo) as {
+      message?: string;
+      cause?: { message?: string; error_message?: string }[];
+    };
+    const causas = (Array.isArray(j.cause) ? j.cause : [])
+      .map((c) => c.message ?? c.error_message)
+      .filter((c) => c && !j.message?.includes(c));
     return [j.message, ...causas].filter(Boolean).join(" · ") || bruto;
   } catch {
     return bruto;

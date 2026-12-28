@@ -86,6 +86,11 @@ export default async function Promocoes({
         Campanhas em que a conta pode entrar ou já participa. Abra uma campanha para ver os
         anúncios, quanto você recebe e a margem no preço promocional antes de entrar.
       </p>
+      <p>
+        <a className="botao" href={`/clientes/${id}/promocoes/massa`}>
+          Editar promoções em massa
+        </a>
+      </p>
       {msg && <div className="aviso">{msg}</div>}
       {erro && (
         <div className="aviso" style={{ borderLeftColor: "var(--erro)" }}>
@@ -220,7 +225,7 @@ export default async function Promocoes({
       <section className="secao tom-ads">
         <h2>Criar desconto próprio</h2>
         <p className="suave pequeno">
-          Desconto que você define num anúncio: de 5% a 80%, por até 31 dias. Se o preço cheio subir
+          Desconto que você define num anúncio: de 5% a 79%, por até 14 dias. Se o preço cheio subir
           durante o desconto, o ML tira o desconto.
         </p>
         <form action={criarDesconto} className="linha" style={{ justifyContent: "flex-start" }}>
@@ -242,7 +247,7 @@ export default async function Promocoes({
               name="desconto"
               type="number"
               min={5}
-              max={80}
+              max={79}
               step={1}
               required
               style={{ minWidth: 0, width: 90 }}

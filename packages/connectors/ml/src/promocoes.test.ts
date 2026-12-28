@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { entrarNaPromocao, sairDaPromocao, subsidioDoMl } from "./promocoes";
+import { MlErro } from "./http";
+import {
+  criarDescontoProprio,
+  entrarNaPromocao,
+  erroDePromocao,
+  sairDaPromocao,
+  subsidioDoMl,
+} from "./promocoes";
 
 describe("promoções", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -54,5 +61,41 @@ describe("promoções", () => {
         seller_percentage: 10,
       }),
     ).toBeCloseTo(5);
+  });
+});
+
+describe("desconto próprio e erros", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("manda o preço final e as datas, como o ML documenta", async () => {
+    let corpo: unknown;
+    vi.stubGlobal("fetch", async (_u: string | URL, init: RequestInit) => {
+      corpo = JSON.parse(String(init.body));
+      return new Response("{}");
+    });
+    await criarDescontoProprio("t", "MLB1", {
+      precoReais: 17,
+      inicio: "2026-12-28",
+      fim: "2027-01-05",
+    });
+    expect(corpo).toEqual({
+      promotion_type: "PRICE_DISCOUNT",
+      deal_price: 17,
+      start_date: "2026-12-28T00:00:00",
+      finish_date: "2027-01-05T23:59:59",
+    });
+  });
+
+  it("traduz o erro de desconto não crível, mesmo vindo em cause[]", () => {
+    const corpo = JSON.stringify({
+      message: "Errors: ERROR_CREDIBILITY_DISCOUNTED_PRICE - The discounted price is not credible.",
+      cause: [{ error_message: "The discounted price is not credible." }],
+    });
+    expect(erroDePromocao(new MlErro(400, "/x", corpo))).toContain("crível");
+  });
+
+  it("erro desconhecido aparece como o ML mandou", () => {
+    const e = new MlErro(400, "/x", JSON.stringify({ message: "Algo novo" }));
+    expect(erroDePromocao(e)).toBe("Algo novo");
   });
 });
