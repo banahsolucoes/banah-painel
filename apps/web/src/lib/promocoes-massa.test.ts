@@ -4,7 +4,12 @@ import { aplicarLinha, type PedidoMassa, PROPRIO } from "./promocoes-massa";
 
 /** Mercado Livre de mentira, com um anúncio de R$ 20,00. */
 function mlFalso(
-  inicial: { cheio?: number; proprio?: { price: number; fim: string }; deal?: string } = {},
+  inicial: {
+    status?: string;
+    cheio?: number;
+    proprio?: { price: number; fim: string };
+    deal?: string;
+  } = {},
   recusar: (metodo: string, corpo: Record<string, unknown>) => string | null = () => null,
 ) {
   let cheio = inicial.cheio ?? 20;
@@ -51,7 +56,7 @@ function mlFalso(
               ]
             : []),
         ]);
-      return json({ id: "MLB1", price: cheio, status: "active" });
+      return json({ id: "MLB1", price: cheio, status: inicial.status ?? "active" });
     }
     const corpo = init.body ? JSON.parse(String(init.body)) : {};
     escritas.push({ metodo, caminho: pathname, corpo });
@@ -94,6 +99,14 @@ describe("aplicarLinha", () => {
     expect(r.ok).toBe(false);
     expect(r.mensagem).toContain("O valor mínimo é R$ 12,00");
     expect(r.descricao).toBeNull();
+    expect(e).toHaveLength(0);
+  });
+
+  it("anúncio pausado: não troca nem o preço cheio", async () => {
+    const e = mlFalso({ status: "paused" });
+    const r = await aplicarLinha("t", pedido({ cheioNovoCentavos: 4000, confirmado: true }), 0);
+    expect(r.mensagem).toContain("pausado");
+    expect(r.precoAlterado).toBeNull();
     expect(e).toHaveLength(0);
   });
 
