@@ -33,13 +33,13 @@ Atualizar a página apaga o que foi digitado e não foi enviado.
 
 ### Regras
 
-| Regra | Onde vale |
-| --- | --- |
-| Desconto de 5% a menos de 80%, por até 14 dias contando início e fim | Desconto próprio |
-| Valor final dentro da faixa que o ML informa para o anúncio | Todas, quando o ML informa |
-| As datas são as da campanha | Campanhas |
-| O anúncio precisa estar ativo; senão, nada é alterado | Todas |
-| Se o preço cheio mudou no ML desde que a tela abriu, a linha não é enviada | Todas |
+| Regra                                                                      | Onde vale                  |
+| -------------------------------------------------------------------------- | -------------------------- |
+| Desconto de 5% a menos de 80%, por até 14 dias contando início e fim       | Desconto próprio           |
+| Valor final dentro da faixa que o ML informa para o anúncio                | Todas, quando o ML informa |
+| As datas são as da campanha                                                | Campanhas                  |
+| O anúncio precisa estar ativo; senão, nada é alterado                      | Todas                      |
+| Se o preço cheio mudou no ML desde que a tela abriu, a linha não é enviada | Todas                      |
 
 Relâmpago, oferta do dia e campanhas automáticas não são editadas aqui; use a Central de promoções.
 
@@ -56,11 +56,11 @@ Relâmpago, oferta do dia e campanhas automáticas não são editadas aqui; use 
 
 ### No código
 
-| Parte | Arquivo |
-| --- | --- |
-| Contas e regras de desconto e período | `packages/core/src/promocoes.ts` |
-| Chamadas ao ML e tradução dos erros | `packages/connectors/ml/src/promocoes.ts` |
-| Sequência do envio de uma linha | `apps/web/src/lib/promocoes-massa.ts` |
-| Tela e ações | `apps/web/src/app/clientes/[id]/promocoes/massa/` |
+| Parte                                 | Arquivo                                           |
+| ------------------------------------- | ------------------------------------------------- |
+| Contas e regras de desconto e período | `packages/core/src/promocoes.ts`                  |
+| Chamadas ao ML e tradução dos erros   | `packages/connectors/ml/src/promocoes.ts`         |
+| Sequência do envio de uma linha       | `apps/web/src/lib/promocoes-massa.ts`             |
+| Tela e ações                          | `apps/web/src/app/clientes/[id]/promocoes/massa/` |
 
 O desconto próprio vai para o ML como preço final (`deal_price`), não como porcentagem.
