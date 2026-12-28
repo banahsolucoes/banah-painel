@@ -1,4 +1,4 @@
-import { mlEnviar, mlGet } from "./http";
+import { MlErro, mensagemDoErro, mlEnviar, mlGet } from "./http";
 
 /**
  * Central de promoções do vendedor (API seller-promotions, app_version=v2).
@@ -99,6 +99,10 @@ export async function itensDaPromocao(
 export type MlPromocaoDoItem = MlPromocao & {
   price?: number | null;
   original_price?: number | null;
+  /** Faixa aceita e sugestão do ML. Só vêm enquanto o item é candidato. */
+  min_discounted_price?: number | null;
+  max_discounted_price?: number | null;
+  suggested_discounted_price?: number | null;
   offers?: {
     id?: string;
     original_price?: number;
@@ -152,11 +156,30 @@ export function sairDaPromocao(
   );
 }
 
-/** Desconto próprio do anúncio (até 31 dias, de 5% a 80%). Datas no formato 2026-11-01T00:00:00. */
+/** Troca o preço de um anúncio que já está numa campanha com preço (DEAL, SELLER_CAMPAIGN). */
+export function alterarPrecoNaPromocao(
+  token: string,
+  itemId: string,
+  promo: { id: string; type: string },
+  precoReais: number,
+) {
+  return mlEnviar<MlPromocaoItem>(
+    token,
+    "PUT",
+    `/seller-promotions/items/${itemId}`,
+    { promotion_id: promo.id, promotion_type: promo.type, deal_price: precoReais },
+    V2,
+  );
+}
+
+/**
+ * Desconto próprio do anúncio (até 14 dias, de 5% a 80%). O ML recebe o preço final, não a
+ * porcentagem, e considera só o dia das datas: começa 00:00 e termina 23:59.
+ */
 export function criarDescontoProprio(
   token: string,
   itemId: string,
-  d: { descontoPct: number; inicio: string; fim: string },
+  d: { precoReais: number; inicio: string; fim: string },
 ) {
   return mlEnviar<MlPromocaoItem>(
     token,
@@ -164,9 +187,9 @@ export function criarDescontoProprio(
     `/seller-promotions/items/${itemId}`,
     {
       promotion_type: "PRICE_DISCOUNT",
-      discount_percent: d.descontoPct,
-      start_date: d.inicio,
-      finish_date: d.fim,
+      deal_price: d.precoReais,
+      start_date: `${d.inicio}T00:00:00`,
+      finish_date: `${d.fim}T23:59:59`,
     },
     V2,
   );
@@ -192,4 +215,37 @@ export function subsidioDoMl(item: MlPromocaoItem): number {
   const somaPct = meli + (item.seller_percentage ?? 0);
   if (Math.abs(somaPct - descontoPct) < 1.5) return (cheio * meli) / 100;
   return ((cheio - preco) * meli) / 100;
+}
+
+const TRADUCOES: [RegExp, string][] = [
+  [
+    /credibility|not credible/i,
+    "O ML não achou esse desconto crível para o histórico de preço do anúncio.",
+  ],
+  [
+    /discount_not_in_range|must be in range/i,
+    "O desconto está fora do permitido (de 5% a menos de 80%).",
+  ],
+  [/new deal_price must be lower/i, "Com a campanha em andamento, o ML só deixa baixar o preço."],
+  [/cannot be earlier than today/i, "O início não pode ser antes de hoje."],
+  [/finish_?date cannot be earlier/i, "O fim precisa ser depois do início."],
+  [/maximum period/i, "O período passa do máximo de 14 dias."],
+  [
+    /entity_locked|temporarily (locked|blocked)/i,
+    "O anúncio está travado no ML por alguns segundos. Tente de novo.",
+  ],
+  [/reputation/i, "O ML exige reputação verde para criar essa promoção."],
+];
+
+/** Erro de promoção em português. Sem tradução conhecida, devolve o texto do ML. */
+export function erroDePromocao(e: unknown): string {
+  const original = mensagemDoErro(e);
+  const texto = e instanceof MlErro ? e.corpo : original;
+  const t = TRADUCOES.find(([padrao]) => padrao.test(texto));
+  if (t) return t[1];
+  if (e instanceof MlErro && e.status === 423)
+    return "O anúncio está travado no ML. Tente de novo.";
+  if (e instanceof MlErro && (e.status === 401 || e.status === 403))
+    return `O ML negou a permissão de promoções para esta conta. ${original}`;
+  return original;
 }

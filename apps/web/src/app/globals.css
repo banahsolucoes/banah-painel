@@ -1148,3 +1148,162 @@ select {
     animation: none;
   }
 }
+
+/* Promoções em massa: planilha com cabeçalho e coluna do produto fixos */
+.massa-filtros {
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+button.aba {
+  background: transparent;
+  font-weight: 400;
+}
+button.aba.ativa {
+  background: var(--marca);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.massa-lote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.massa-lote legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.massa-lote input {
+  min-width: 0;
+  width: 150px;
+}
+.massa-lote input[inputmode="decimal"] {
+  width: 90px;
+}
+.massa-par {
+  display: flex;
+  gap: 6px;
+}
+.massa-rolagem {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.massa th {
+  z-index: 2;
+}
+.massa th:first-child,
+.massa td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--cartao);
+  border-right: 1px solid var(--borda);
+}
+.massa th:first-child {
+  z-index: 3;
+}
+.massa td:first-child {
+  z-index: 1;
+}
+.massa tbody tr:hover td:first-child {
+  background: var(--marca-suave);
+}
+.massa tr.editada td:first-child {
+  box-shadow: inset 3px 0 0 var(--acao);
+}
+.massa tr.com-erro td:first-child {
+  box-shadow: inset 3px 0 0 var(--erro);
+}
+.massa-produto {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.massa input[type="checkbox"] {
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.massa-titulo {
+  width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.massa .massa-campo {
+  min-width: 0;
+  width: 78px;
+  padding: 5px 7px;
+  text-align: right;
+}
+.massa .massa-campo[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+.massa .massa-data {
+  min-width: 0;
+  width: 128px;
+  padding: 5px 7px;
+}
+.massa-datas {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.massa .massa-destino {
+  width: 170px;
+  padding: 5px 7px;
+}
+.massa-sugestao {
+  background: none;
+  color: var(--marca);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.massa-sugestao:hover {
+  background: none;
+}
+.massa .massa-resultado {
+  min-width: 210px;
+  text-align: left;
+}
+.massa-alerta {
+  color: var(--alerta);
+}
+.massa-enviar {
+  padding: 3px 9px;
+  font-size: 12px;
+  margin-top: 4px;
+}
+@media (max-width: 700px) {
+  .massa-titulo {
+    width: 110px;
+  }
+}
+.massa-rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  margin-top: 10px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.massa-confirmar {
+  width: 100%;
+}
+.massa-confirmar ul {
+  max-height: 30vh;
+  overflow: auto;
+  margin: 8px 0;
+}

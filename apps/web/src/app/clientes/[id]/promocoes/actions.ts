@@ -1,15 +1,16 @@
 "use server";
 
 import {
+  buscarPrecoVenda,
   criarDescontoProprio,
   entrarNaPromocao,
   mensagemDoErro,
   removerDescontoProprio,
   sairDaPromocao,
 } from "@banah/connector-ml";
-import { lerValorReais } from "@banah/core";
+import { calcularDesconto, checarPeriodo, lerValorReais } from "@banah/core";
 import { acoes, db } from "@banah/db";
-import { diaLocal, diasEntre } from "@banah/shared";
+import { deReais, diaLocal } from "@banah/shared";
 import { redirect } from "next/navigation";
 import { contaMl, NOME_PROMOCAO } from "@/lib/ml";
 import { exigirAdmin } from "@/lib/sessao";
@@ -143,14 +144,10 @@ export async function criarDesconto(form: FormData) {
   const desconto = Number(form.get("desconto"));
   const inicio = String(form.get("inicio") ?? "");
   const fim = String(form.get("fim") ?? "");
-  if (!Number.isFinite(desconto) || desconto < 5 || desconto > 80)
-    return ir(destino, "O desconto precisa ficar entre 5% e 80%.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fim))
-    return ir(destino, "Datas inválidas.");
-  if (inicio < diaLocal()) return ir(destino, "O início não pode ser no passado.");
-  const dias = diasEntre(inicio, fim);
-  if (dias < 0) return ir(destino, "O fim precisa ser depois do início.");
-  if (dias > 30) return ir(destino, "O desconto próprio pode durar no máximo 31 dias.");
+  if (!Number.isFinite(desconto) || desconto < 5 || desconto >= 80)
+    return ir(destino, "O desconto precisa ficar entre 5% e 79%.");
+  const periodo = checarPeriodo(inicio, fim, diaLocal());
+  if (periodo) return ir(destino, periodo);
   return executar(
     {
       clienteId,
@@ -161,11 +158,16 @@ export async function criarDesconto(form: FormData) {
       destino,
     },
     { desconto, inicio, fim },
-    (token) =>
-      criarDescontoProprio(token, itemId, {
-        descontoPct: desconto,
-        inicio: `${inicio}T00:00:00`,
-        fim: `${fim}T23:59:59`,
-      }),
+    async (token) => {
+      const venda = await buscarPrecoVenda(token, itemId);
+      const cheio = deReais(venda.regular_amount ?? venda.amount);
+      const d = calcularDesconto(cheio, "pct", desconto);
+      if (!d) throw new Error("Não consegui ler o preço cheio do anúncio.");
+      return criarDescontoProprio(token, itemId, {
+        precoReais: d.finalCentavos / 100,
+        inicio,
+        fim,
+      });
+    },
   );
 }
