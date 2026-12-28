@@ -624,7 +624,16 @@ const LinhaMassa = memo(function LinhaMassa({
             onChange={() => marcar(l.itemId)}
           />
           <div>
-            <div className="forte">{l.sku ?? "sem SKU"}</div>
+            <div className="forte">
+              <a
+                href={`https://www.mercadolivre.com.br/anuncios/${l.itemId}/modificar`}
+                target="_blank"
+                rel="noreferrer"
+                title="Editar o anúncio no Mercado Livre"
+              >
+                {l.sku ?? "sem SKU"}
+              </a>
+            </div>
             <div className="massa-titulo" title={l.titulo}>
               {l.permalink ? (
                 <a href={l.permalink} target="_blank" rel="noreferrer">

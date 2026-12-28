@@ -69,6 +69,13 @@ export type ResultadoMassa = {
   estado: EstadoItem | null;
 };
 
+const SITUACAO: Record<string, string> = {
+  paused: "pausado",
+  closed: "encerrado",
+  under_review: "em revisão",
+  inactive: "inativo",
+};
+
 const reais = (c: number) => formatarReais(c as Centavos);
 const valor = (v: number | null | undefined) => (v ? deReais(v) : null);
 const data = (d: string) => d.split("-").reverse().join("/");
@@ -163,7 +170,10 @@ export async function aplicarLinha(
     ]);
     const atual = deReais(venda?.regular_amount ?? item.original_price ?? item.price);
     if (item.status !== "active")
-      return fechar(false, "O anúncio não está ativo no Mercado Livre.");
+      return fechar(
+        false,
+        `O anúncio está ${SITUACAO[item.status] ?? `"${item.status}"`} no Mercado Livre. Nada foi alterado. Ative o anúncio e envie de novo.`,
+      );
     if (atual !== p.cheioVistoCentavos)
       return fechar(
         false,
